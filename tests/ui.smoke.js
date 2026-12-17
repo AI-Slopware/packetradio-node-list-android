@@ -34,16 +34,30 @@ function names(w) {
 function click(w, selector) {
   w.document.querySelector(selector).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 }
-function setup() {
+function setup(opts) {
+  opts = opts || {};
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/' });
   const w = dom.window;
-  Object.defineProperty(w.navigator, 'language', { value: 'de-DE', configurable: true });
+  Object.defineProperty(w.navigator, 'language', { value: opts.language || 'de-DE', configurable: true });
+  // matchMedia-Steuerbarkeit für Fallback-Tests
+  if (opts.noMatchMedia) {
+    try { delete w.matchMedia; } catch (e) {}
+    Object.defineProperty(w, 'matchMedia', { value: undefined, configurable: true });
+  } else if (opts.matchDark !== undefined) {
+    Object.defineProperty(w, 'matchMedia', {
+      value: () => ({ matches: !!opts.matchDark }), configurable: true
+    });
+  }
   w.NODES_CSV = SAMPLE_CSV;
   w.eval(nodesJs);
   let refreshed = false;
   let requestCount = 0;
-  w.AndroidBridge = {
+  if (!opts.noBridge) w.AndroidBridge = {
     getLastLocation() { return JSON.stringify({ lat: 50.9, lon: 10.3, accuracy: 5, source: 'gps' }); },
+    getSystemPrefs() {
+      if (opts.prefs === undefined) return JSON.stringify({ language: 'de-DE', dark: true });
+      return typeof opts.prefs === 'function' ? opts.prefs() : opts.prefs;
+    },
     refreshLocation() {
       refreshed = true;
       w.onLocation(JSON.stringify({ lat: 50.0, lon: 9.0, accuracy: 5, source: 'gps' }));
@@ -183,4 +197,49 @@ test('24h-Sperre: lastUpdate älter als 24h erlaubt Request und setzt Key neu', 
   const lastUpdate = Number(ctx.w.localStorage.getItem('packetnodes.lastUpdate'));
   assert.ok(lastUpdate >= Date.now() - 5000);
   assert.match(ctx.w.document.querySelector('#status').textContent, /API \(live\)/);
+});
+
+test('System-Prefs: fr-FR + dark=false -> html lang=fr, Theme light, französischer Button-Text', () => {
+  const { w } = setup({ prefs: JSON.stringify({ language: 'fr-FR', dark: false }) });
+  assert.equal(w.document.documentElement.lang, 'fr');
+  assert.equal(w.document.documentElement.dataset.theme, 'light');
+  assert.equal(w.document.querySelector('#btn-refresh').textContent, 'Actualiser');
+  assert.equal(w.document.querySelector('#btn-locate').getAttribute('aria-label'), 'Actualiser la localisation');
+  // Status Text neu auf Französisch
+  assert.match(w.document.querySelector('#status').textContent, /3 stations/);
+});
+
+test('System-Prefs: de-DE + dark=true -> Theme dark, deutscher Text bleibt', () => {
+  const { w } = setup({ prefs: JSON.stringify({ language: 'de-DE', dark: true }) });
+  assert.equal(w.document.documentElement.lang, 'de');
+  assert.equal(w.document.documentElement.dataset.theme, 'dark');
+  assert.equal(w.document.querySelector('#btn-refresh').textContent, 'Aktualisieren');
+});
+
+test('Fallback ohne Bridge: navigator.language + prefers-color-scheme', () => {
+  // ohne Bridge UND ohne matchMedia -> navigator.language + dark-Fallback
+  const { w } = setup({ noBridge: true, noMatchMedia: true, language: 'fr-FR' });
+  assert.equal(w.document.documentElement.lang, 'fr');
+  assert.equal(w.document.documentElement.dataset.theme, 'dark');
+  // ohne Bridge, MIT matchMedia(dark=false) -> light
+  const c2 = setup({ noBridge: true, matchDark: false, language: 'it-IT' });
+  assert.equal(c2.w.document.documentElement.lang, 'it');
+  assert.equal(c2.w.document.documentElement.dataset.theme, 'light');
+});
+
+test('unbekannte Sprache mappt auf en; visibilitychange übernimmt neue Prefs', () => {
+  let prefs = JSON.stringify({ language: 'pl-PL', dark: false });
+  const { w } = setup({ prefs: prefs });
+  // unbekanntes Prefix -> en
+  assert.equal(w.document.documentElement.lang, 'en');
+  assert.equal(w.document.documentElement.dataset.theme, 'light');
+  assert.equal(w.document.querySelector('#btn-refresh').textContent, 'Refresh');
+  // Sprachwechsel bei focus: nl-DE -> niederländisch, applyI18n + render erneut
+  prefs = JSON.stringify({ language: 'nl-NL', dark: true });
+  w.AndroidBridge.getSystemPrefs = () => prefs;
+  w.dispatchEvent(new w.Event('focus'));
+  assert.equal(w.document.documentElement.lang, 'nl');
+  assert.equal(w.document.documentElement.dataset.theme, 'dark');
+  assert.equal(w.document.querySelector('#btn-refresh').textContent, 'Vernieuwen');
+  assert.match(w.document.querySelector('#status').textContent, /3 stations · 4 poorten/);
 });

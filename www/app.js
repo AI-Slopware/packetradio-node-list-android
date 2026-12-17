@@ -26,6 +26,7 @@
       qthSet: 'Standort manuell gesetzt: {q}',
       qthCleared: 'Manueller Standort entfernt.',
       unknown: 'unbekannt',
+      locate: 'Standort aktualisieren',
       detail: { qth: 'QTH', coords: 'Koordinaten', port: 'Port', software: 'Software',
         reported: 'Gemeldet', band: 'Band', mode: 'Mode', modulation: 'Modulation',
         bitrate: 'Bitrate', usage: 'Nutzung', type: 'Typ' }
@@ -53,14 +54,174 @@
       qthSet: 'Location set manually: {q}',
       qthCleared: 'Manual location cleared.',
       unknown: 'unknown',
+      locate: 'Refresh location',
       detail: { qth: 'QTH', coords: 'Coordinates', port: 'Port', software: 'Software',
         reported: 'Reported', band: 'Band', mode: 'Mode', modulation: 'Modulation',
         bitrate: 'Bitrate', usage: 'Usage', type: 'Type' }
+    },
+    fr: {
+      title: 'Packet Radio Nodes',
+      subtitle: 'Stations · digipeaters · BBS — triées par localisation',
+      search: 'Indicatif, QTH, commentaire …',
+      refresh: 'Actualiser',
+      all: 'Tous', nodes: 'Nodes', digis: 'Digipeaters', bbs: 'BBS',
+      svcAll: 'Tous', svcHam: 'Amateur', svcCb: 'CB',
+      qthLabel: 'Localisation / QTH', qthPh: 'JO30au ou 50,9, 10,3', apply: 'Appliquer', clear: 'Effacer',
+      empty: 'Aucun résultat.', more: 'Afficher plus',
+      source: 'Source : nodes.ukpacketradio.network',
+      statusBase: '{n} stations · {p} ports · source : {src}',
+      posGps: 'GPS/réseau', posManual: 'manuel', posNone: 'pas de localisation',
+      noSort: 'Pas de localisation → tri alphabétique.',
+      refreshOk: 'Données live chargées · {n} stations',
+      refreshing: 'Chargement des données live …',
+      refreshFail: 'Échec de l’actualisation ({s}). Données enregistrées affichées.',
+      refreshWait: 'Actualisation possible dans {wait}',
+      locating: 'Localisation en cours …',
+      locateFail: 'Localisation indisponible : {e}',
+      qthBad: 'QTH non reconnu. Saisissez un locator (ex. JO30au) ou « lat, lon ».',
+      qthSet: 'Localisation définie manuellement : {q}',
+      qthCleared: 'Localisation manuelle supprimée.',
+      unknown: 'inconnu',
+      locate: 'Actualiser la localisation',
+      detail: { qth: 'QTH', coords: 'Coordonnées', port: 'Port', software: 'Logiciel',
+        reported: 'Signalé', band: 'Bande', mode: 'Mode', modulation: 'Modulation',
+        bitrate: 'Débit', usage: 'Usage', type: 'Type' }
+    },
+    es: {
+      title: 'Packet Radio Nodes',
+      subtitle: 'Estaciones · digipeaters · BBS — ordenadas por ubicación',
+      search: 'Indicativo, QTH, comentario …',
+      refresh: 'Actualizar',
+      all: 'Todos', nodes: 'Nodes', digis: 'Digipeaters', bbs: 'BBS',
+      svcAll: 'Todos', svcHam: 'Amateur', svcCb: 'CB',
+      qthLabel: 'Ubicación / QTH', qthPh: 'JO30au o 50,9, 10,3', apply: 'Aplicar', clear: 'Borrar',
+      empty: 'Sin coincidencias.', more: 'Mostrar más',
+      source: 'Fuente: nodes.ukpacketradio.network',
+      statusBase: '{n} estaciones · {p} puertos · fuente: {src}',
+      posGps: 'GPS/red', posManual: 'manual', posNone: 'sin ubicación',
+      noSort: 'Sin ubicación → orden alfabético.',
+      refreshOk: 'Datos en vivo cargados · {n} estaciones',
+      refreshing: 'Cargando datos en vivo …',
+      refreshFail: 'Actualización fallida ({s}). Mostrando datos guardados.',
+      refreshWait: 'Actualización disponible en {wait}',
+      locating: 'Obteniendo ubicación …',
+      locateFail: 'Ubicación no disponible: {e}',
+      qthBad: 'QTH no reconocido. Introduzca un locator (p. ej. JO30au) o «lat, lon».',
+      qthSet: 'Ubicación fijada manualmente: {q}',
+      qthCleared: 'Ubicación manual eliminada.',
+      unknown: 'desconocido',
+      locate: 'Actualizar ubicación',
+      detail: { qth: 'QTH', coords: 'Coordenadas', port: 'Puerto', software: 'Software',
+        reported: 'Notificado', band: 'Banda', mode: 'Modo', modulation: 'Modulación',
+        bitrate: 'Bitrate', usage: 'Uso', type: 'Tipo' }
+    },
+    it: {
+      title: 'Packet Radio Nodes',
+      subtitle: 'Stazioni · digipeater · BBS — ordinate per posizione',
+      search: 'Indicativo, QTH, commento …',
+      refresh: 'Aggiorna',
+      all: 'Tutti', nodes: 'Nodes', digis: 'Digipeater', bbs: 'BBS',
+      svcAll: 'Tutti', svcHam: 'Amatoriale', svcCb: 'CB',
+      qthLabel: 'Posizione / QTH', qthPh: 'JO30au o 50,9, 10,3', apply: 'Applica', clear: 'Cancella',
+      empty: 'Nessun risultato.', more: 'Mostra altro',
+      source: 'Fonte: nodes.ukpacketradio.network',
+      statusBase: '{n} stazioni · {p} porte · fonte: {src}',
+      posGps: 'GPS/rete', posManual: 'manuale', posNone: 'nessuna posizione',
+      noSort: 'Nessuna posizione → ordine alfabetico.',
+      refreshOk: 'Dati live caricati · {n} stazioni',
+      refreshing: 'Caricamento dati live …',
+      refreshFail: 'Aggiornamento fallito ({s}). Mostro i dati salvati.',
+      refreshWait: 'Aggiornamento possibile tra {wait}',
+      locating: 'Posizionamento in corso …',
+      locateFail: 'Posizione non disponibile: {e}',
+      qthBad: 'QTH non riconosciuto. Inserisci un locator (es. JO30au) o «lat, lon».',
+      qthSet: 'Posizione impostata manualmente: {q}',
+      qthCleared: 'Posizione manuale rimossa.',
+      unknown: 'sconosciuto',
+      locate: 'Aggiorna posizione',
+      detail: { qth: 'QTH', coords: 'Coordinate', port: 'Porta', software: 'Software',
+        reported: 'Segnalato', band: 'Banda', mode: 'Modalità', modulation: 'Modulazione',
+        bitrate: 'Bitrate', usage: 'Uso', type: 'Tipo' }
+    },
+    nl: {
+      title: 'Packet Radio Nodes',
+      subtitle: 'Stations · digipeaters · BBS — gesorteerd op locatie',
+      search: 'Roepletters, QTH, commentaar …',
+      refresh: 'Vernieuwen',
+      all: 'Alle', nodes: 'Nodes', digis: 'Digipeaters', bbs: 'BBS',
+      svcAll: 'Alle', svcHam: 'Amateur', svcCb: 'CB',
+      qthLabel: 'Locatie / QTH', qthPh: 'JO30au of 50,9, 10,3', apply: 'Toepassen', clear: 'Wissen',
+      empty: 'Geen treffers.', more: 'Meer weergeven',
+      source: 'Bron: nodes.ukpacketradio.network',
+      statusBase: '{n} stations · {p} poorten · bron: {src}',
+      posGps: 'GPS/netwerk', posManual: 'handmatig', posNone: 'geen locatie',
+      noSort: 'Geen locatie → alfabetisch gesorteerd.',
+      refreshOk: 'Live-gegevens geladen · {n} stations',
+      refreshing: 'Live-gegevens laden …',
+      refreshFail: 'Vernieuwen mislukt ({s}). Opgeslagen gegevens getoond.',
+      refreshWait: 'Vernieuwen mogelijk over {wait}',
+      locating: 'Locatie bepalen …',
+      locateFail: 'Locatie niet beschikbaar: {e}',
+      qthBad: 'QTH niet herkend. Voer een locator in (bijv. JO30au) of «lat, lon».',
+      qthSet: 'Locatie handmatig ingesteld: {q}',
+      qthCleared: 'Handmatige locatie verwijderd.',
+      unknown: 'onbekend',
+      locate: 'Locatie vernieuwen',
+      detail: { qth: 'QTH', coords: 'Coördinaten', port: 'Poort', software: 'Software',
+        reported: 'Gerapporteerd', band: 'Band', mode: 'Modus', modulation: 'Modulatie',
+        bitrate: 'Bitrate', usage: 'Gebruik', type: 'Type' }
     }
   };
 
-  var lang = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
+  var SUPPORTED = ['de', 'en', 'fr', 'es', 'it', 'nl'];
+  var lang = 'en';
   var L = DICT[lang];
+  function mapLang(tag) {
+    var p = String(tag || '').toLowerCase().split(/[-_]/)[0];
+    return SUPPORTED.indexOf(p) !== -1 ? p : 'en';
+  }
+  function systemDark() {
+    try {
+      // window.matchMedia live nachschlagen (Tests können es entfernen);
+      // kein matchMedia -> als dunkel annehmen (CSS-Default ist dunkel).
+      var mm = window.matchMedia;
+      if (typeof mm !== 'function') return true;
+      return !!mm.call(window, '(prefers-color-scheme: dark)').matches;
+    } catch (e) { return true; }
+  }
+  function systemPrefs() {
+    // window.AndroidBridge live nachschlagen: Tests können es entfernen/ersetzen
+    var b = window.AndroidBridge;
+    if (b && typeof b.getSystemPrefs === 'function') {
+      try {
+        var raw = b.getSystemPrefs();
+        if (typeof raw === 'string') {
+          var p = JSON.parse(raw);
+          return { language: p.language || '', dark: !!p.dark };
+        }
+      } catch (e) { /* Fallback unten */ }
+    }
+    return { language: navigator.language || 'en', dark: systemDark() };
+  }
+  function applySystemPrefs() {
+    var prefs = systemPrefs();
+    var newLang = mapLang(prefs.language);
+    var langChanged = newLang !== lang;
+    lang = newLang;
+    L = DICT[lang];
+    try { document.documentElement.lang = lang; } catch (e) {}
+    try { document.documentElement.dataset.theme = prefs.dark ? 'dark' : 'light'; } catch (e) {}
+    if (langChanged) {
+      // Positions-Quellen-String ('GPS/Netz' etc.) neu übersetzen
+      if (state.pos) state.pos.source = tr(state.lastLoc && typeof state.lastLoc.lat === 'number' ? 'posGps' : 'posManual');
+      applyI18n();
+      if (typeof render === 'function') render();
+    }
+  }
+  window.addEventListener('focus', applySystemPrefs);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') applySystemPrefs();
+  });
   function lookup(dict, key) {
     return String(key).split('.').reduce(function (o, p) {
       return o === undefined || o === null ? undefined : o[p];
@@ -353,6 +514,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (n) {
       n.placeholder = tr(n.getAttribute('data-i18n-ph'));
     });
+    /* data-i18n-attr: "attr:key;attr2:key2" — z. B. aria-label/title des Standort-Buttons */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-attr]'), function (n) {
+      String(n.getAttribute('data-i18n-attr')).split(';').forEach(function (pair) {
+        var parts = pair.split(':');
+        if (parts.length !== 2) return;
+        var v = tr(parts[1].trim());
+        if (typeof v === 'string') n.setAttribute(parts[0].trim(), v);
+      });
+    });
   }
 
   function refreshLocation() {
@@ -471,6 +641,7 @@
   }
 
   function init() {
+    applySystemPrefs(); // Sprache/Theme aus Systemeinstellungen holen
     applyI18n();
     if (!window.Nodes || typeof Nodes.parseCsv !== 'function') {
       setStatus('nodes.js fehlt / Nodes-Modul nicht geladen.');

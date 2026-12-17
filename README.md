@@ -37,6 +37,14 @@ Speicher gehalten.
 - Ohne Standort wird alphabetisch sortiert; die Sortierung ist stabil und Einträge
   ohne Koordinaten stehen am Ende.
 
+## Sprache & Theme
+
+Sprache und Hell/Dunkel-Theme kommen aus den Android-Systemeinstellungen – es gibt
+keine Umschalter in der App. Unterstützt werden Deutsch, Englisch, Französisch,
+Spanisch, Italienisch und Niederländisch; bei unbekannter Systemsprache wird Englisch
+verwendet. Ein Wechsel der Systemeinstellung wird beim nächsten App-Start bzw. beim
+Zurückkehren in die App übernommen; die Statusleiste passt sich dem Theme an.
+
 ## Filter
 
 - Typ: Alle / Nodes / Digipeater / BBS

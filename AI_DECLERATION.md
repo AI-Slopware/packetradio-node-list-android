@@ -23,25 +23,9 @@ each project:
 
 - All the coding
 
-## Workflow and Quality Assurance
-
-My development process explicitly avoids *vibe coding*. Instead, the AI agent
-receives clearly defined, scoped tasks through a Kanban system.
-
-I review and evaluate all AI-generated output. Any changes I disagree with or
-that fail to meet my requirements are rejected and, where appropriate, revised.
-
-This approach follows the principles of traditional software engineering: tasks
-are planned, work is carried out in a controlled manner, results are reviewed,
-and changes are only accepted with my approval.
-
-The purpose of this declaration is to make the use of AI transparent while
-making it clear that responsibility for the code and its quality remains with
-me.
-
 ## AI Models Used
 
-For active AI-assisted development, I exclusively use locally hosted open-weight
+For active AI Slop development, I exclusively use locally hosted open-weight
 models. No proprietary, externally hosted AI models are used for these
 development tasks.
 

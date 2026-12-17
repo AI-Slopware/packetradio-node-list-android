@@ -87,6 +87,24 @@ Alle/Nodes/Digipeater/BBS, Suche, Aktualisieren-Button, QTH-Eingabe, Detailaufkl
   CSV als Basis verwendet.
 - i18n: neuer Schlüssel `refreshWait` mit Platzhalter `{wait}` (z. B. "23h 30min").
 
+## Sprache / Theme (Systemeinstellungen)
+
+- `AndroidBridge.getSystemPrefs()` → JSON-String
+  `{"language":"de-DE","dark":true}`; `language` aus `Locale.getDefault().toLanguageTag()`,
+  `dark` aus `Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES`.
+- JS liest die Einstellungen beim Start und bei `focus`/`visibilitychange`; ohne Bridge
+  Fallback auf `navigator.language` und `matchMedia('(prefers-color-scheme: dark)')`.
+- Unterstützte Sprachen: `de`, `en`, `fr`, `es`, `it`, `nl` (Präfix-Mapping auf
+  `navigator.language`/Language-Tag). Unbekannte Sprachen → `en`.
+  `document.documentElement.lang` wird gesetzt; **alle** Strings inklusive Status,
+  Badges und Detailfelder werden neu übersetzt, wenn die Sprache wechselt.
+- Theme: `document.documentElement.dataset.theme = 'dark' | 'light'`. CSS-Standard
+  bleibt dunkel; `[data-theme="light"]` überschreibt die Farbvariablen. Keine
+  manuellen Umschalter in der UI. Statusbar-Farbe wird nativ an das Theme angepasst.
+- Ein Wechsel der Systemeinstellung während offener App wird beim nächsten
+  Fokus/Resume übernommen; Android recreatet die Activity bei Sprach-/Theme-Änderung,
+  wodurch die UI ohnehin neu lädt.
+
 ## Build
 
 Gradle-frei: `aapt2 compile` → `aapt2 link` (mit `-A www`) → `javac` → `d8` → `zip classes.dex` →

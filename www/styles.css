@@ -78,3 +78,28 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(53,208,192,.
 .empty { text-align: center; color: var(--muted); padding: 30px 0; }
 .foot { display: flex; justify-content: space-between; gap: 10px; color: #5f7886; font-size: 11px;
   padding: 16px 2px 4px; }
+
+/* Helles Theme: :root bleibt dunkel, [data-theme="light"] überschreibt nur die
+   Farbvariablen (Layout unverändert). Kontrastreich, aber gedämpft. */
+html[data-theme="light"] {
+  --bg: #f2f5f7;
+  --panel: #ffffff;
+  --panel-2: #e6ecf0;
+  --line: #b7c4cd;
+  --text: #12222c;
+  --muted: #4c6472;
+  --cyan: #0a7d72;
+  --amber: #9a5b00;
+  --red: #c22f2f;
+  --green: #1e7d34;
+}
+/* Kontrast-Korrekturen für fest kodierte Farben im hellen Theme */
+html[data-theme="light"] input { background: #ffffff; }
+html[data-theme="light"] .btn { color: #ffffff; }
+html[data-theme="light"] .chip.active { color: #ffffff; }
+html[data-theme="light"] .btn.more { color: var(--cyan); }
+html[data-theme="light"] .logo { text-shadow: none; }
+html[data-theme="light"] .foot { color: #5b7280; }
+html[data-theme="light"] .card[data-type="bbs"] { border-left-color: #6b3fc9; }
+html[data-theme="light"] .card[data-type="bbs"] .badge { color: #6b3fc9; }
+html[data-theme="light"] #services .chip.active { color: #ffffff; }

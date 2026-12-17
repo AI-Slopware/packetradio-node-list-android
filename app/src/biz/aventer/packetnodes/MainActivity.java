@@ -4,9 +4,11 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -60,6 +62,21 @@ public class MainActivity extends Activity {
                 webView.loadUrl("file:///android_asset/index.html");
             }
         });
+        applyThemeToStatusBar();
+    }
+
+    /** Statusbar-Farbe an das System-Theme anpassen (kein globaler SystemUI-Eingriff). */
+    private void applyThemeToStatusBar() {
+        if (Build.VERSION.SDK_INT < 21) return;
+        boolean dark = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        getWindow().setStatusBarColor(dark ? 0xFF0A0F14 : 0xFFF5F7FA);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyThemeToStatusBar();
     }
 
     private interface UiAction { void run(); }
@@ -249,6 +266,21 @@ public class MainActivity extends Activity {
                 return getPackageManager().getPackageInfo(PKG, 0).versionName;
             } catch (PackageManager.NameNotFoundException e) {
                 return "0";
+            }
+        }
+
+        @JavascriptInterface
+        public String getSystemPrefs() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("language", java.util.Locale.getDefault().toLanguageTag());
+                boolean dark = (getResources().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
+                o.put("dark", dark);
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"language\":\"\",\"dark\":false}";
             }
         }
     }

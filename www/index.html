@@ -24,6 +24,18 @@
         </svg>
       </button>
       <button id="btn-locate" class="icon-btn" title="Standort aktualisieren" aria-label="Standort aktualisieren" data-i18n-attr="aria-label:locate;title:locate">⌖</button>
+      <button id="btn-menu" class="icon-btn" aria-label="Menü" title="Menü" data-i18n-attr="aria-label:menu;title:menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
+          <circle cx="5" cy="12" r="1.9"></circle>
+          <circle cx="12" cy="12" r="1.9"></circle>
+          <circle cx="19" cy="12" r="1.9"></circle>
+        </svg>
+      </button>
+      <button id="btn-list" class="icon-btn" hidden aria-label="Liste" title="Liste" data-i18n-attr="aria-label:list;title:list">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+        </svg>
+      </button>
     </header>
 
     <section class="panel" aria-label="Steuerung">
@@ -72,9 +84,31 @@
     </footer>
   </div>
 
+  <div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+    <div class="menu-panel">
+      <div class="menu-head">
+        <h2 id="menu-title" data-i18n="menuTitle">Menü</h2>
+        <button id="btn-menu-close" class="icon-btn" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close">✕</button>
+      </div>
+      <div class="menu-about">
+        <div class="menu-app-name">Packet Radio Nodes</div>
+        <div class="menu-author"><span data-i18n="by">by</span> Andreas Peters (DC6AP)</div>
+      </div>
+      <details class="menu-license">
+        <summary data-i18n="license">Lizenz</summary>
+        <pre id="license-text"></pre>
+      </details>
+      <div class="menu-links">
+        <button id="link-repo" class="btn ghost" data-i18n="repo">Repository</button>
+        <button id="link-donate" class="btn" data-i18n="donate">Spenden</button>
+      </div>
+    </div>
+  </div>
+
   <script src="vendor/leaflet.js"></script>
   <script src="nodes-data.js"></script>
   <script src="nodes.js"></script>
+  <script src="license.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

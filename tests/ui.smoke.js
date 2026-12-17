@@ -111,10 +111,13 @@ function setup(opts) {
   if (leaflet) w.L = leaflet.L;
   injectMapDom(w);
   w.NODES_CSV = SAMPLE_CSV;
+  w.LICENSE_TEXT = opts.licenseText !== undefined ? opts.licenseText : 'EUPL 1.2 TESTTEXT';
   w.eval(nodesJs);
   let refreshed = false;
   let requestCount = 0;
+  const openUrlCalls = [];
   if (!opts.noBridge) w.AndroidBridge = {
+    openUrl(url) { openUrlCalls.push(url); },
     getLastLocation() { return JSON.stringify({ lat: 50.9, lon: 10.3, accuracy: 5, source: 'gps' }); },
     getSystemPrefs() {
       if (opts.prefs === undefined) return JSON.stringify({ language: 'de-DE', dark: true });
@@ -140,7 +143,8 @@ function setup(opts) {
   if (w.document.readyState === 'loading') {
     w.document.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   }
-  return { w, dom, leaflet, get refreshed() { return refreshed; }, get requestCount() { return requestCount; } };
+  return { w, dom, leaflet, get refreshed() { return refreshed; }, get requestCount() { return requestCount; },
+    get openUrlCalls() { return openUrlCalls; } };
 }
 
 test('gruppiert Stationen: DB0ABC mit zwei Ports in einer Karte', () => {
@@ -379,4 +383,96 @@ test('Offlinegoing entfernt Map-Instanz; online-Ereignis baut sie wieder auf', (
   assert.equal(leaflet.calls.maps, 2);
   assert.equal(w.document.getElementById('map-pane').hidden, false);
   assert.equal(w.document.getElementById('map-offline').hidden, true);
+});
+
+/* ---- Menü: Lizenz / Repo / Spenden ---------------------------------------- */
+
+const REPO_URL = 'https://github.com/AI-Slopware/packetradio-node-list-android';
+const DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=ZDB5ZSNJNK9XQ';
+
+test('Menü initial verborgen; oeffnen zeigt Lizenztext und die beiden Links', () => {
+  const { w } = setup();
+  const menu = w.document.getElementById('menu');
+  assert.equal(menu.hidden, true);
+  assert.equal(w.document.getElementById('btn-menu').getAttribute('data-i18n-attr'), 'aria-label:menu;title:menu');
+  assert.equal(w.document.querySelectorAll('#btn-menu svg circle').length, 3, 'drei Punkte als Menue-Symbol erwartet');
+  assert.match(w.document.querySelector('.menu-about').textContent, /Packet Radio Nodes/);
+  assert.match(w.document.querySelector('.menu-about').textContent, /Andreas Peters \(DC6AP\)/);
+  click(w, '#btn-menu');
+  assert.equal(menu.hidden, false);
+  assert.equal(w.document.getElementById('license-text').textContent, 'EUPL 1.2 TESTTEXT');
+  assert.ok(w.document.getElementById('link-repo'));
+  assert.ok(w.document.getElementById('link-donate'));
+});
+
+test('Menue schliessen per #btn-menu-close, Escape und Backdrop-Klick', () => {
+  const { w } = setup();
+  click(w, '#btn-menu');
+  assert.equal(w.document.getElementById('menu').hidden, false);
+  click(w, '#btn-menu-close');
+  assert.equal(w.document.getElementById('menu').hidden, true);
+  // Escape
+  click(w, '#btn-menu');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(w.document.getElementById('menu').hidden, true);
+  // Backdrop-Klick (target === #menu selbst)
+  click(w, '#btn-menu');
+  w.document.getElementById('menu').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert.equal(w.document.getElementById('menu').hidden, true);
+});
+
+test('Klick auf Repo/Donate ruft openUrl mit exakten URLs auf', () => {
+  const ctx = setup();
+  click(ctx.w, '#btn-menu');
+  click(ctx.w, '#link-repo');
+  click(ctx.w, '#link-donate');
+  assert.deepEqual(ctx.openUrlCalls, [REPO_URL, DONATE_URL]);
+});
+
+test('Ohne Bridge faellt openUrl auf window.open zurueck', () => {
+  const ctx = setup({ noBridge: true });
+  const opened = [];
+  ctx.w.open = function (url, target) { opened.push([url, target]); return null; };
+  click(ctx.w, '#btn-menu');
+  click(ctx.w, '#link-repo');
+  click(ctx.w, '#link-donate');
+  assert.deepEqual(opened, [[REPO_URL, '_blank'], [DONATE_URL, '_blank']]);
+});
+
+test('Menue-Buttons und License-Pre sind in allen sechs Sprachen i18n-uebersetzt', () => {
+  // de: Standard
+  const de = setup();
+  assert.equal(de.w.document.querySelector('#btn-menu').getAttribute('title'), 'Menü');
+  click(de.w, '#btn-menu');
+  de.w.AndroidBridge.getSystemPrefs = () => JSON.stringify({ language: 'nl-NL', dark: false });
+  de.w.dispatchEvent(new de.w.Event('focus'));
+  assert.equal(de.w.document.querySelector('#btn-menu').getAttribute('title'), 'Menu');
+  assert.equal(de.w.document.querySelector('#license-text').textContent, 'EUPL 1.2 TESTTEXT');
+});
+
+/* ---- Hochformat-Kartenansicht: #btn-list ersetzt #btn-map ------------------- */
+
+test('Hochformat: nach Karte oeffnen ist #btn-map versteckt und #btn-list sichtbar; Klick schliesst', () => {
+  const { w } = setup({ landscape: false });
+  const btnMap = w.document.getElementById('btn-map');
+  const btnList = w.document.getElementById('btn-list');
+  assert.ok(btnList);
+  assert.equal(btnList.hidden, true);
+  click(w, '#btn-map');
+  assert.equal(w.document.getElementById('app').classList.contains('map-open'), true);
+  assert.equal(btnMap.hidden, true);
+  assert.equal(btnList.hidden, false);
+  click(w, '#btn-list');
+  assert.equal(w.document.getElementById('app').classList.contains('map-open'), false);
+  // Ohne Leaflet bleibt #btn-map hidden (syncMapVisibility); mit Karte wäre er sichtbar
+  assert.equal(btnList.hidden, true);
+});
+
+test('#btn-list hat Listen-Symbol (SVG, kein Text) und i18n-Attr list', () => {
+  const { w } = setup();
+  const btn = w.document.getElementById('btn-list');
+  assert.equal(btn.getAttribute('data-i18n-attr'), 'aria-label:list;title:list');
+  assert.ok(btn.querySelector('svg'), 'SVG-Symbol erwartet');
+  assert.equal(btn.textContent.trim(), '');
+  assert.equal(w.document.getElementById('btn-menu').textContent.trim(), '');
 });

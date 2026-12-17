@@ -3,7 +3,10 @@ package biz.aventer.packetnodes;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.widget.Toast;
 import android.content.res.Configuration;
 import android.location.Location;
 import android.location.LocationListener;
@@ -258,6 +261,19 @@ public class MainActivity extends Activity {
                     }
                 });
             });
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || (!(url.startsWith("https://") || url.startsWith("http://")))) return;
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(getApplicationContext(),
+                        "Kein Browser verfügbar / No browser available", Toast.LENGTH_SHORT).show();
+            }
         }
 
         @JavascriptInterface

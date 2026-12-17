@@ -107,7 +107,7 @@ html[data-theme="light"] #services .chip.active { color: #ffffff; }
 
 /* ---- Karte (Leaflet) ---- */
 /* Presentational hidden darf nicht durch Orientierungs-CSS überschrieben werden. */
-#map-pane[hidden], #btn-map[hidden], #btn-map-back[hidden], #map-offline[hidden] { display: none !important; }
+#map-pane[hidden], #btn-map[hidden], #btn-map-back[hidden], #btn-list[hidden], #map-offline[hidden] { display: none !important; }
 /* Standard (Hochformat): Karte verborgen, #btn-map unsichtbar bis Hochformat-Regel. */
 #map-pane { display: none; }
 #btn-map { display: none; }
@@ -147,3 +147,38 @@ html[data-theme="light"] #services .chip.active { color: #ffffff; }
 .leaflet-container { background: var(--panel-2); font: inherit; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
 html[data-theme="light"] .leaflet-popup-content-wrapper, html[data-theme="light"] .leaflet-popup-tip { background: #ffffff; }
+
+/* ---- Menü-Overlay (Lizenz / Repo / Spenden) ---- */
+#menu[hidden] { display: none !important; }
+#menu.overlay { position: fixed; inset: 0; z-index: 1000; padding: 16px;
+  background: rgba(2, 8, 12, .62); display: flex; align-items: center; justify-content: center; }
+.menu-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; width: 100%; max-width: 440px; max-height: 82vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 10px; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.menu-head h2 { margin: 0; font-size: 17px; letter-spacing: .02em; }
+.menu-about { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px; }
+.menu-app-name { font-weight: 700; color: var(--text); font-size: 15px; }
+.menu-author { color: var(--muted); font-size: 12px; }
+.menu-license summary { cursor: pointer; color: var(--cyan); font-weight: 650; }
+#license-text { margin: 8px 0 0; max-height: 40vh; overflow: auto; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.menu-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.menu-links .btn { flex: 1 1 auto; }
+
+/* Header: keine Umbrechung; schmale Displays: Icon-Buttons platzsparend */
+.hdr { flex-wrap: nowrap; }
+@media (max-width: 400px) {
+  .hdr { gap: 6px; }
+  .icon-btn { width: 38px; height: 38px; }
+  .hdr h1 { font-size: 17px; }
+}
+
+/* Hochformat-Kartenansicht: Listen-Button ersetzt Karten-Button, Text-Button entfaellt */
+@media (orientation: portrait) {
+  #btn-list { display: none; }
+  #app.map-open #btn-map { display: none; }
+  #app.map-open #btn-map-back { display: none; }
+  #app.map-open #btn-list { display: inline-flex; }
+}

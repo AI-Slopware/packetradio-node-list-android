@@ -29,6 +29,7 @@
       locate: 'Standort aktualisieren',
       map: 'Karte', mapBack: 'Zurück zur Liste',
       mapOffline: 'Offline — keine Karte verfügbar.',
+      menu: 'Menü', menuTitle: 'Menü', license: 'Lizenz', repo: 'Repository', donate: 'Spenden', close: 'Schließen', list: 'Liste', by: 'von',
       detail: { qth: 'QTH', coords: 'Koordinaten', port: 'Port', software: 'Software',
         reported: 'Gemeldet', band: 'Band', mode: 'Mode', modulation: 'Modulation',
         bitrate: 'Bitrate', usage: 'Nutzung', type: 'Typ' }
@@ -59,6 +60,7 @@
       locate: 'Refresh location',
       map: 'Map', mapBack: 'Back to list',
       mapOffline: 'Offline — no map available.',
+      menu: 'Menu', menuTitle: 'Menu', license: 'License', repo: 'Repository', donate: 'Donate', close: 'Close', list: 'List', by: 'by',
       detail: { qth: 'QTH', coords: 'Coordinates', port: 'Port', software: 'Software',
         reported: 'Reported', band: 'Band', mode: 'Mode', modulation: 'Modulation',
         bitrate: 'Bitrate', usage: 'Usage', type: 'Type' }
@@ -89,6 +91,7 @@
       locate: 'Actualiser la localisation',
       map: 'Carte', mapBack: 'Retour à la liste',
       mapOffline: 'Hors ligne — carte indisponible.',
+      menu: 'Menu', menuTitle: 'Menu', license: 'Licence', repo: 'Dépôt', donate: 'Faire un don', close: 'Fermer', list: 'Liste', by: 'par',
       detail: { qth: 'QTH', coords: 'Coordonnées', port: 'Port', software: 'Logiciel',
         reported: 'Signalé', band: 'Bande', mode: 'Mode', modulation: 'Modulation',
         bitrate: 'Débit', usage: 'Usage', type: 'Type' }
@@ -119,6 +122,7 @@
       locate: 'Actualizar ubicación',
       map: 'Mapa', mapBack: 'Volver a la lista',
       mapOffline: 'Sin conexión — mapa no disponible.',
+      menu: 'Menú', menuTitle: 'Menú', license: 'Licencia', repo: 'Repositorio', donate: 'Donar', close: 'Cerrar', list: 'Lista', by: 'por',
       detail: { qth: 'QTH', coords: 'Coordenadas', port: 'Puerto', software: 'Software',
         reported: 'Notificado', band: 'Banda', mode: 'Modo', modulation: 'Modulación',
         bitrate: 'Bitrate', usage: 'Uso', type: 'Tipo' }
@@ -149,6 +153,7 @@
       locate: 'Aggiorna posizione',
       map: 'Mappa', mapBack: 'Torna alla lista',
       mapOffline: 'Offline — mappa non disponibile.',
+      menu: 'Menu', menuTitle: 'Menu', license: 'Licenza', repo: 'Repository', donate: 'Dona', close: 'Chiudi', list: 'Lista', by: 'di',
       detail: { qth: 'QTH', coords: 'Coordinate', port: 'Porta', software: 'Software',
         reported: 'Segnalato', band: 'Banda', mode: 'Modalità', modulation: 'Modulazione',
         bitrate: 'Bitrate', usage: 'Uso', type: 'Tipo' }
@@ -179,6 +184,7 @@
       locate: 'Locatie vernieuwen',
       map: 'Kaart', mapBack: 'Terug naar lijst',
       mapOffline: 'Offline — geen kaart beschikbaar.',
+      menu: 'Menu', menuTitle: 'Menu', license: 'Licentie', repo: 'Repository', donate: 'Doneren', close: 'Sluiten', list: 'Lijst', by: 'door',
       detail: { qth: 'QTH', coords: 'Coördinaten', port: 'Poort', software: 'Software',
         reported: 'Gerapporteerd', band: 'Band', mode: 'Modus', modulation: 'Modulatie',
         bitrate: 'Bitrate', usage: 'Gebruik', type: 'Type' }
@@ -788,7 +794,60 @@
     if (mapAvailable()) { updateMap(visibleStations()); refreshMapSize(); }
   }
 
+  /* ---- Menü (Lizenz / Repo / Spenden) -------------------------------------- */
+
+  var REPO_URL = 'https://github.com/AI-Slopware/packetradio-node-list-android';
+  var DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=ZDB5ZSNJNK9XQ';
+
+  function openUrl(url) {
+    var b = window.AndroidBridge;
+    if (b && typeof b.openUrl === 'function') {
+      try { b.openUrl(url); return; } catch (e) { /* Fallback unten */ }
+    }
+    window.open(url, '_blank');
+  }
+
+  function openMenu() {
+    var menu = $('menu');
+    if (!menu) return;
+    // Lizenztext frisch aus window.LICENSE_TEXT einfuegen (textContent, nie innerHTML)
+    var pre = $('license-text');
+    if (pre) {
+      var txt = window.LICENSE_TEXT;
+      pre.textContent = typeof txt === 'string' ? txt : '';
+    }
+    menu.hidden = false;
+    var close = $('btn-menu-close');
+    if (close && typeof close.focus === 'function') { try { close.focus(); } catch (e) {} }
+  }
+
+  function closeMenu() {
+    var menu = $('menu');
+    if (menu) menu.hidden = true;
+  }
+
+  function menuOpen() {
+    var menu = $('menu');
+    return !!menu && !menu.hidden;
+  }
+
   function bind() {
+    var btnMenu = $('btn-menu');
+    if (btnMenu) btnMenu.addEventListener('click', openMenu);
+    var btnMenuClose = $('btn-menu-close');
+    if (btnMenuClose) btnMenuClose.addEventListener('click', closeMenu);
+    var menu = $('menu');
+    if (menu) menu.addEventListener('click', function (e) {
+      if (e.target === menu) closeMenu(); // Backdrop-Klick schliesst
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.key === 'Esc') && menuOpen()) closeMenu();
+    });
+    var btnRepo = $('link-repo');
+    if (btnRepo) btnRepo.addEventListener('click', function () { openUrl(REPO_URL); });
+    var btnDonate = $('link-donate');
+    if (btnDonate) btnDonate.addEventListener('click', function () { openUrl(DONATE_URL); });
+
     $('search').addEventListener('input', function (e) {
       state.query = e.target.value.trim(); state.limit = PAGE; render();
     });
@@ -815,22 +874,42 @@
       state.pos = position(); render();
       setStatus(tr('qthCleared'));
     });
+    function closeMapView() {
+      state.mapOpen = false;
+      document.getElementById('app').classList.remove('map-open');
+      var btnList = $('btn-list'); if (btnList) btnList.hidden = true;
+      reevalMap(); // syncMapVisibility stellt #btn-map-Sichtbarkeit wieder her
+    }
     var btnMap = $('btn-map');
     if (btnMap) btnMap.addEventListener('click', function () {
       state.mapOpen = true;
       document.getElementById('app').classList.add('map-open');
       reevalMap();
+      // Hochformat: Karten-Button durch Listen-Button ersetzen (nach reevalMap,
+      // damit syncMapVisibility die Toggles nicht zuruechdbiegt).
+      // Nur auf small screens, wenn die Karte sichtbar ist (syncMapVisibility
+      // haengt von mapAvailable(), das online + window.L erfordert).
+      var isNarrow = !isLandscape();
+      if (isNarrow) {
+        // Hochformat: Kartenbutton wird durch den Listen-Button ersetzt.
+        btnMap.hidden = true;
+        var btnList = $('btn-list');
+        if (btnList) btnList.hidden = false;
+      } else {
+        // Sichtbarkeit von #btn-map bleibt bei syncMapVisibility(); nur der
+        // Listen-Button wird hier wieder ausgeblendet.
+        var btnList2 = $('btn-list');
+        if (btnList2) btnList2.hidden = true;
+      }
       if (mapAvailable()) { render(); updateMap(visibleStations()); }
       // Erst nach dem Einblenden des Containers kann Leaflet die Groesse korrekt messen.
       refreshMapSize();
       setTimeout(refreshMapSize, 100);
     });
     var btnBack = $('btn-map-back');
-    if (btnBack) btnBack.addEventListener('click', function () {
-      state.mapOpen = false;
-      document.getElementById('app').classList.remove('map-open');
-      reevalMap();
-    });
+    if (btnBack) btnBack.addEventListener('click', closeMapView);
+    var btnList = $('btn-list');
+    if (btnList) btnList.addEventListener('click', closeMapView);
   }
 
   function init() {

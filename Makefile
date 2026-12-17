@@ -5,6 +5,7 @@ CURDIR := $(shell pwd)
 BIN    := $(CURDIR)/.android-bin
 BUILD  := $(CURDIR)/build
 APK    := $(BUILD)/packet-nodes.apk
+RELEASE_APK := $(BUILD)/packet-nodes-release.apk
 PKG    := biz.aventer.packetnodes
 
 CMDLINE_ZIP := commandlinetools-linux-11076708_latest.zip
@@ -37,9 +38,13 @@ else
 ADB_FLAGS :=
 endif
 
-.PHONY: all data sdk build install run clean test verify
+.PHONY: all data license sdk build apk verify-release install run clean test verify
 
 all: build
+
+## Lizenztext für die App erzeugen
+license:
+	@python3 tools/gen_license.py
 
 ## Nodes-Daten generieren (Skript kommt vom Daten-Agenten)
 data:
@@ -80,7 +85,7 @@ keystore/debug.keystore: $(JDK_TARGET)
 		-dname "CN=Android Debug,O=Android,C=US"
 
 ## APK bauen: aapt2 → javac → d8 → zip → zipalign → apksigner
-build: sdk $(BUILD)/$(shell basename $(APK))
+build: license sdk $(BUILD)/$(shell basename $(APK))
 
 $(APK): $(BUILD)/classes.dex $(ANDROID_JAR) keystore/debug.keystore $(wildcard www/*)
 	@mkdir -p $(BUILD)
@@ -136,6 +141,43 @@ verify: $(APK)
 	$(BT)/apksigner verify --verbose $(APK)
 	@echo "== assets =="
 	@unzip -l $(APK) | grep 'assets/'
+
+# Release-Signatur: eigener Schluessel unter keystore/ (gitignore).
+# Passwoerter koennen aus der Umgebung kommen (RELEASE_STOREPASS/RELEASE_KEYPASS)
+# oder werden beim ersten Lauf zufaellig erzeugt und lokal in keystore/release.env abgelegt.
+RELEASE_KS ?= keystore/release.keystore
+RELEASE_ALIAS ?= release
+
+$(RELEASE_KS):
+	@mkdir -p keystore
+	@if [ -z "$${RELEASE_STOREPASS:-}" ]; then \
+		P=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))'); \
+		printf 'RELEASE_STOREPASS=%s\nRELEASE_KEYPASS=%s\nRELEASE_ALIAS=%s\n' \
+			"$$P" "$$P" "$(RELEASE_ALIAS)" > keystore/release.env; \
+		export RELEASE_STOREPASS="$$P" RELEASE_KEYPASS="$$P"; \
+	else \
+		: "$${RELEASE_KEYPASS:?RELEASE_KEYPASS muss gesetzt sein, wenn RELEASE_STOREPASS aus der Umgebung kommt}"; \
+	fi; \
+	$(KEYTOOL) -genkeypair -keystore $(RELEASE_KS) \
+		-storepass "$$RELEASE_STOREPASS" -keypass "$$RELEASE_KEYPASS" \
+		-alias "$(RELEASE_ALIAS)" -keyalg RSA -keysize 2048 -validity 10000 \
+		-dname "CN=Packet Radio Nodes Release,O=DC6AP,C=DE" >/dev/null 2>&1
+
+## Signiertes Release-APK erzeugen
+apk: $(APK) $(BUILD)/aligned.apk $(RELEASE_KS)
+	@if [ -z "$${RELEASE_STOREPASS:-}" ] && [ -f keystore/release.env ]; then \
+		. keystore/release.env; \
+	fi; \
+	export RELEASE_STOREPASS RELEASE_KEYPASS; \
+	$(BT)/apksigner sign --ks $(RELEASE_KS) \
+		--ks-pass env:RELEASE_STOREPASS --key-pass env:RELEASE_KEYPASS \
+		--out $(RELEASE_APK) $(BUILD)/aligned.apk
+	@$(BT)/apksigner verify --verbose $(RELEASE_APK) | grep -E 'Verifies|v2 scheme|v3 scheme'
+	@echo "Release APK: $(RELEASE_APK) ($$(stat -c%s $(RELEASE_APK)) bytes)"
+
+verify-release: $(RELEASE_APK)
+	@$(BT)/apksigner verify --verbose $(RELEASE_APK)
+	@$(BT)/apksigner verify --print-certs $(RELEASE_APK)
 
 clean:
 	rm -rf $(BUILD)

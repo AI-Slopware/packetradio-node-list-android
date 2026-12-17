@@ -1,5 +1,5 @@
 # Packet Radio Node List (AI Generated)
-![Packet Radio Nodes](prappicon.png)
+<img src="prappicon.png" alt="Packet Radio Nodes" width="200">
 
 A small offline-capable Android app that lists packet radio nodes, digipeaters and BBS
 channels by distance from the current location. Identical callsigns are merged into one
@@ -50,10 +50,23 @@ bar adapts to the theme.
 In landscape orientation (from 700 px width, e.g. tablet) the node list is on the
 left and an OpenStreetMap map on the right. Clicking a node highlights it in the list
 **and** on the map with color; the same applies to clicking a marker. In portrait, the
-node click has no selection effect – the map is opened there via the **Map** button
-and closed via **Back**. Without an internet connection no map is shown at all and no
+node click has no selection effect – the map is opened there via the **Map** icon;
+while it is open that icon is replaced by a **List** icon which returns to the station
+list. Without an internet connection no map is shown at all and no
 map is downloaded. Leaflet is included locally in the APK;
 only the tiles come from `tile.openstreetmap.org`.
+
+## Menu
+
+The icon-only menu button (three dots) in the header opens a compact dialog with the
+program name, the line “by Andreas Peters (DC6AP)”, and:
+
+- the bundled **EUPL 1.2** licence (generated from `LICENSE` into `www/license.js` by `make license`),
+- the repository link <https://github.com/AI-Slopware/packetradio-node-list-android>,
+- a PayPal donation button <https://www.paypal.com/donate/?hosted_button_id=ZDB5ZSNJNK9XQ>.
+
+Links open in the system browser through `AndroidBridge.openUrl`; the browser preview
+falls back to `window.open`.
 
 ## Filters
 
@@ -72,9 +85,12 @@ are installed and `ANDROID_HOME` is not used.
 
 ```sh
 make data      # generate CSV + nodes-data.js
+make license   # generate www/license.js from LICENSE
 make sdk       # download SDK/JDK locally (happens automatically on make build)
 make build     # build APK
+make apk       # build signed release APK
 make verify    # verify APK (package, dex, assets, signature)
+make verify-release  # verify the release APK and print its certificate
 make install   # install APK via adb (device must be reachable via USB/Wi-Fi)
 make run       # build + install
 make test      # parser/sorting tests (node --test)
@@ -82,6 +98,15 @@ make clean
 ```
 
 With multiple devices: `make install DEVICE=<serial>`.
+
+`make apk` writes `build/packet-nodes-release.apk`, signed with its own release key
+(`CN=Packet Radio Nodes Release`), not the debug key. On first use the key and a
+random password are generated locally under `keystore/` (gitignored). To use an
+existing release key or a password from your environment/secret store instead, set
+`RELEASE_KS`, `RELEASE_STOREPASS`, `RELEASE_KEYPASS` and `RELEASE_ALIAS` before
+running `make apk`. Keep the release keystore and its password safe – without them
+future updates cannot be installed over this release.
+
 The APK is located at `build/packet-nodes.apk` (name and path are defined in the
 Makefile via `APK` and `PACKAGE`).
 

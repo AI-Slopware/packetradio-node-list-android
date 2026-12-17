@@ -16,6 +16,7 @@ keystore/
 data/nodes.csv
 data/.last-update
 www/nodes-data.js
+www/license.js
 
 # Node-/Python-Nebenprodukte
 node_modules/

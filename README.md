@@ -1,92 +1,112 @@
-# Packet Radio Nodes (Android)
+# Packet Radio Node List (AI Generated)
+![Packet Radio Nodes](prappicon.png)
 
-Kleine Offline-fähige Android-App, die Packet-Radio-Nodes, Digipeater und BBS-Kanäle
-nach Entfernung vom aktuellen Standort auflistet. Gleiche Rufzeichen werden zu einer
-Station zusammengefasst; pro Port werden **Frequenz und Baud als Paar** mit dem
-zugehörigen Kommentar angezeigt. Einträge ohne Frequenz werden ausgeblendet. Zusätzlich
-kann nach **Amateurfunk** und **CB-Funk** (anhand der Frequenz) gefiltert werden.
+A small offline-capable Android app that lists packet radio nodes, digipeaters and BBS
+channels by distance from the current location. Identical callsigns are merged into one
+station; per port, **frequency and baud are shown as a pair** with the corresponding
+comment. Entries without a frequency are hidden. Additionally, filtering by **amateur
+radio** and **CB radio** (based on frequency) is possible.
 
-## Datenquelle
+## Data source
 
-Die Seite <https://nodes.ukpacketradio.network/ports.html> ist eine JavaScript-Seite;
-die eigentlichen Daten kommen von <https://nodes.ukpacketradio.network/api/nodedata>.
-Dieser Endpunkt ist in der Swagger-Dokumentation unter
-<https://nodes.ukpacketradio.network/swagger/index.html> beschrieben. `make data` lädt
-diese Daten und erzeugt daraus:
+The page <https://nodes.ukpacketradio.network/ports.html> is a JavaScript page;
+the actual data comes from <https://nodes.ukpacketradio.network/api/nodedata>.
+This endpoint is documented in the Swagger documentation at
+<https://nodes.ukpacketradio.network/swagger/index.html>. `make data` fetches
+this data and generates from it:
 
-- `data/nodes.csv` – Semikolon-getrennte Tabelle
+- `data/nodes.csv` – semicolon-separated table
   (`callsign;qth;freq;baud;comment;lat;lon;port;type;software;reported;band;mode;modulation;bitrate;usage`)
-- `www/nodes-data.js` – dieselbe CSV als eingebetteter JS-String für die App
+- `www/nodes-data.js` – the same CSV as an embedded JS string for the app
 
-`make data` lädt die Daten höchstens alle **24 Stunden**; das letzte Datum steht in
-`data/.last-update`. Ein weiterer Aufruf innerhalb der Sperre lädt nichts und lässt
-die vorhandene CSV unverändert. Mit `make data FORCE=1` kann die Sperre bewusst
-umgangen werden.
+`make data` loads the data at most every **24 hours**; the last date is stored in
+`data/.last-update`. Another call within the lockout period loads nothing and leaves
+the existing CSV unchanged. `make data FORCE=1` can deliberately bypass the lockout.
 
-Die CSV wird ins APK übernommen; die App funktioniert damit ohne Netzwerk. Der Button
-**Aktualisieren** holt live Daten von der API, ebenfalls frühestens alle 24 Stunden;
-vorher zeigt er die verbleibende Zeit. Die Live-Daten werden 24 Stunden im lokalen
-Speicher gehalten.
+The CSV is bundled into the APK; the app therefore works without a network. The
+**Refresh** button fetches live data from the API, also at earliest every 24 hours;
+before that it shows the remaining time. The live data is kept in local storage for
+24 hours.
 
-## Standort
+## Location
 
-- Beim Start wird – sofern erlaubt – der letzte bekannte Android-Standort verwendet.
-- **⌖** holt einen frischen Fix (GPS oder Netzwerk; Runtime-Berechtigung nötig).
-- Alternativ kann ein Maidenhead-Locator (z. B. `JO30au`) oder `lat, lon` manuell
-  gesetzt werden. Manuelle Eingabe hat Vorrang vor GPS.
-- Ohne Standort wird alphabetisch sortiert; die Sortierung ist stabil und Einträge
-  ohne Koordinaten stehen am Ende.
+- On startup – if permitted – the last known Android location is used.
+- **⌖** fetches a fresh fix (GPS or network; runtime permission required).
+- Alternatively, a Maidenhead locator (e.g. `JO30au`) or `lat, lon` can be set
+  manually. Manual input takes precedence over GPS.
+- Without a location, sorting is alphabetical; the sort is stable and entries
+  without coordinates come last.
 
-## Sprache & Theme
+## Language & theme
 
-Sprache und Hell/Dunkel-Theme kommen aus den Android-Systemeinstellungen – es gibt
-keine Umschalter in der App. Unterstützt werden Deutsch, Englisch, Französisch,
-Spanisch, Italienisch und Niederländisch; bei unbekannter Systemsprache wird Englisch
-verwendet. Ein Wechsel der Systemeinstellung wird beim nächsten App-Start bzw. beim
-Zurückkehren in die App übernommen; die Statusleiste passt sich dem Theme an.
+Language and light/dark theme come from the Android system settings – there are
+no toggles in the app. Supported are German, English, French, Spanish, Italian and
+Dutch; for an unknown system language, English is used. A change of the system
+setting is picked up at the next app start or when returning to the app; the status
+bar adapts to the theme.
 
-## Filter
+## Map
 
-- Typ: Alle / Nodes / Digipeater / BBS
-- Funkdienst: Alle / Amateurfunk / CB-Funk (CB 26,5–27,99 MHz, sonst klassische
-  Amateurfunkbänder); beide Filter kombinieren sich.
-- Ein Port ohne Frequenz erscheint gar nicht; jede angezeigte Frequenz steht mit der
-  Baudrate desselben Ports und dessen Kommentar.
+In landscape orientation (from 700 px width, e.g. tablet) the node list is on the
+left and an OpenStreetMap map on the right. Clicking a node highlights it in the list
+**and** on the map with color; the same applies to clicking a marker. In portrait, the
+node click has no selection effect – the map is opened there via the **Map** button
+and closed via **Back**. Without an internet connection no map is shown at all and no
+map is downloaded. Leaflet is included locally in the APK;
+only the tiles come from `tile.openstreetmap.org`.
+
+## Filters
+
+- Type: All / Nodes / Digipeaters / BBS
+- Radio service: All / Amateur radio / CB radio (CB 26.5–27.99 MHz, otherwise
+  classic amateur radio bands); the two filters combine.
+- A port without a frequency does not appear at all; each displayed frequency is shown
+  with the baud rate of the same port and its comment.
 
 ## Build / Install
 
-Voraussetzungen: `make`, `curl`, `unzip`, `zip`, `python3` und Java 17 (`javac`).
-Fehlt das Android SDK oder Java, lädt das Makefile alles **lokal** unter
-`.android-bin/` im Projektverzeichnis nach – es werden keine System- oder Nix-Pakete
-installiert und `ANDROID_HOME` wird nicht verwendet.
+Prerequisites: `make`, `curl`, `unzip`, `zip`, `python3` and Java 17 (`javac`).
+If the Android SDK or Java is missing, the Makefile downloads everything **locally**
+under `.android-bin/` in the project directory – no system or Nix packages
+are installed and `ANDROID_HOME` is not used.
 
 ```sh
-make data      # CSV + nodes-data.js erzeugen
-make sdk       # SDK/JDK lokal nachladen (passiert bei make build automatisch)
-make build     # APK bauen
-make verify    # APK prüfen (Package, dex, Assets, Signatur)
-make install   # APK per adb installieren (Gerät muss per USB/WLAN erreichbar sein)
+make data      # generate CSV + nodes-data.js
+make sdk       # download SDK/JDK locally (happens automatically on make build)
+make build     # build APK
+make verify    # verify APK (package, dex, assets, signature)
+make install   # install APK via adb (device must be reachable via USB/Wi-Fi)
 make run       # build + install
-make test      # Parser-/Sortier-Tests (node --test)
+make test      # parser/sorting tests (node --test)
 make clean
 ```
 
-Mit mehreren Geräten: `make install DEVICE=<serial>`.
-Das APK liegt unter `build/packet-nodes.apk` (Name und Pfad werden in der Makefile
-über `APK` bzw. `PACKAGE` festgelegt).
+With multiple devices: `make install DEVICE=<serial>`.
+The APK is located at `build/packet-nodes.apk` (name and path are defined in the
+Makefile via `APK` and `PACKAGE`).
 
-## Aufbau
+## Structure
 
-- `tools/fetch_nodes.py` – lädt die API und schreibt CSV + `nodes-data.js`
-- `www/` – UI (klassische Scripte, keine ES-Module; funktioniert unter `file:///android_asset`)
-- `app/src/.../MainActivity.java` – WebView-Shell und JS-Brücke
-- `app/res/` – Manifest-Ressourcen und Launcher-Icon
-- `tests/` – Node-Tests für Parser, Maidenhead, Distanz und Sortierung
+- `tools/fetch_nodes.py` – fetches the API and writes CSV + `nodes-data.js`
+- `www/` – UI (classic scripts, no ES modules; works under `file:///android_asset`)
+- `app/src/.../MainActivity.java` – WebView shell and JS bridge
+- `app/res/` – manifest resources and launcher icon
+- `tests/` – node tests for parser, Maidenhead, distance and sorting
 
-## Hinweise
+## Screenshots
 
-- Die App sortiert, sie funkt nicht selbst: Frequenz/Baud kommen aus den gemeldeten
-  Daten; wo die API 0 meldet, werden sie wenn möglich aus dem Kommentar ergänzt.
-- Live-Aktualisierung benötigt Internet; die eingebettete CSV bleibt offline nutzbar.
-- "BBS"/"Digipeater" werden aus Kommentar/Mode klassifiziert; die Quelle selbst
-  liefert keine feste Kategorie.
+The following screenshots are headless renders of the real UI with a mocked native
+bridge (no device connected); the data shown is representative.
+
+![List and map in landscape](docs/screenshots/landscape-map.png)
+![Station list in portrait](docs/screenshots/portrait-list.png)
+![Map view in portrait](docs/screenshots/portrait-map.png)
+![Offline mode](docs/screenshots/offline.png)
+
+## Notes
+
+- The app sorts, it does not transmit itself: frequency/baud come from the reported
+  data; where the API reports 0, they are supplemented from the comment if possible.
+- Live refresh requires internet; the embedded CSV remains usable offline.
+- "BBS"/"digipeater" are classified from comment/mode; the source itself
+  does not provide a fixed category.

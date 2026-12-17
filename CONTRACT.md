@@ -105,6 +105,29 @@ Alle/Nodes/Digipeater/BBS, Suche, Aktualisieren-Button, QTH-Eingabe, Detailaufkl
   Fokus/Resume übernommen; Android recreatet die Activity bei Sprach-/Theme-Änderung,
   wodurch die UI ohnehin neu lädt.
 
+## Karte (OpenStreetMap / Leaflet)
+
+- Leaflet wird lokal unter `www/vendor/leaflet.js` und `www/vendor/leaflet.css`
+  mitgeliefert (kein CDN); Kacheln von `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
+  mit Attribution „© OpenStreetMap contributors". Marker sind `L.circleMarker`
+  (keine Bild-Icons nötig), Farbe je Typ: node=`--cyan`, digi=`--amber`, bbs=violett.
+- DOM (fest verdrahtete IDs): `#btn-map` (nur Hochformat sichtbar), `#map-pane`,
+  `#map`, `#btn-map-back` (nur Hochformat-Kartenansicht), `#map-offline`.
+  `#list`, `#empty`, `#btn-more` bleiben unverändert. Geladen wird Leaflet vor `app.js`.
+- `isLandscape()` = `matchMedia('(orientation: landscape) and (min-width: 700px)')`.
+  Querformat: Liste links, Karte rechts (`#app`/`main` per CSS als Zeilen-Layout).
+  Hochformat: `#map-pane` standardmäßig verborgen; `#btn-map` öffnet die Kartenansicht,
+  `#btn-map-back` schließt sie. Ein Klick auf einen Node darf im Hochformat **keine**
+  Auswahl/Hervorhebung auslösen (Detailaufklappen bleibt erlaubt).
+- Auswahl im Querformat: `state.selected` (callsign). Klick auf Karte oder Liste setzt
+  die Auswahl; die Karte (`.selected`-Klasse auf der Karte des Nodes) und die
+  Listenkarte (`.selected`) werden farblich hervorgehoben, Karte ggf. `panTo`.
+- Offline: `navigator.onLine === false` oder fehlendes `window.L` → keine Karte,
+  `#map-pane` und `#btn-map` verborgen, kein Tile-Request. `online`/`offline`-Events
+  und `focus`/`visibilitychange` reevaluieren; beim Offlinegehen wird die Map-Instanz
+  entfernt. i18n-Key `mapOffline` mit erklärendem Text.
+- Neue i18n-Keys in **allen** Sprachen: `map`, `mapBack`, `mapOffline`.
+
 ## Build
 
 Gradle-frei: `aapt2 compile` → `aapt2 link` (mit `-A www`) → `javac` → `d8` → `zip classes.dex` →

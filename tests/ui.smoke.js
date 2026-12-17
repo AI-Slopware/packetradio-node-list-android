@@ -34,20 +34,81 @@ function names(w) {
 function click(w, selector) {
   w.document.querySelector(selector).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 }
+
+/* Leaflet-Stub:zaehlt Instanzen/Marker, erlaubt Klicks auf Marker. */
+function makeLeaflet() {
+  const calls = { maps: 0, tiles: 0, markers: [], panTo: [], removed: 0, popups: [], boundsCalls: 0 };
+  function markerStub(latlng, style) {
+    const m = {
+      latlng, style: Object.assign({}, style), _handlers: {}, _popup: null,
+      bindPopup(html) { this._popup = html; calls.popups.push(html); return this; },
+      on(ev, fn) { (this._handlers[ev] = this._handlers[ev] || []).push(fn); return this; },
+      setStyle(s) { this.style = Object.assign(this.style, s); },
+      fire(ev) { (this._handlers[ev] || []).forEach(fn => fn()); }
+    };
+    calls.markers.push(m);
+    return m;
+  }
+  function mapStub() {
+    calls.maps++;
+    return {
+      _layers: [],
+      addLayer(l) { this._layers.push(l); return this; },
+      removeLayer(l) { const i = this._layers.indexOf(l); if (i >= 0) this._layers.splice(i, 1); },
+      fitBounds() { calls.boundsCalls++; },
+      panTo(ll) { calls.panTo.push(ll); },
+      remove() { calls.removed++; }
+    };
+  }
+  return {
+    calls,
+    L: {
+      map: mapStub,
+      tileLayer(url, opts) { calls.tiles++; return { _isTile: true, url, opts }; },
+      circleMarker: markerStub,
+      latLngBounds(pts) { return { pts }; }
+    }
+  };
+}
+
+function injectMapDom(w) {
+  // DOM-IDs der Karte anlegen, falls index.html sie (noch) nicht laeuft
+  const d = w.document;
+  if (!d.getElementById('map')) {
+    const pane = d.createElement('div'); pane.id = 'map-pane'; pane.hidden = true;
+    const map = d.createElement('div'); map.id = 'map';
+    pane.appendChild(map);
+    d.getElementById('app').appendChild(pane);
+  }
+  [['btn-map', 'button', 'map'], ['btn-map-back', 'button', 'mapBack'], ['map-offline', 'div', 'mapOffline']].forEach(([id, tag, key]) => {
+    if (!d.getElementById(id)) {
+      const n = d.createElement(tag); n.id = id; n.setAttribute('data-i18n', key);
+      d.getElementById('app').appendChild(n);
+    }
+  });
+}
+
 function setup(opts) {
   opts = opts || {};
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/' });
   const w = dom.window;
   Object.defineProperty(w.navigator, 'language', { value: opts.language || 'de-DE', configurable: true });
-  // matchMedia-Steuerbarkeit für Fallback-Tests
+  // matchMedia-Steuerbarkeit fuer Fallback- und Ausrichtungs-Tests
   if (opts.noMatchMedia) {
     try { delete w.matchMedia; } catch (e) {}
     Object.defineProperty(w, 'matchMedia', { value: undefined, configurable: true });
-  } else if (opts.matchDark !== undefined) {
+  } else if (opts.matchDark !== undefined || opts.landscape !== undefined) {
     Object.defineProperty(w, 'matchMedia', {
-      value: () => ({ matches: !!opts.matchDark }), configurable: true
+      value: (q) => ({ matches: /orientation: landscape/.test(q) ? !!opts.landscape : !!opts.matchDark }),
+      configurable: true
     });
   }
+  if (opts.online !== undefined) {
+    Object.defineProperty(w.navigator, 'onLine', { value: !!opts.online, configurable: true });
+  }
+  const leaflet = opts.leaflet ? makeLeaflet() : null;
+  if (leaflet) w.L = leaflet.L;
+  injectMapDom(w);
   w.NODES_CSV = SAMPLE_CSV;
   w.eval(nodesJs);
   let refreshed = false;
@@ -78,7 +139,7 @@ function setup(opts) {
   if (w.document.readyState === 'loading') {
     w.document.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   }
-  return { w, dom, get refreshed() { return refreshed; }, get requestCount() { return requestCount; } };
+  return { w, dom, leaflet, get refreshed() { return refreshed; }, get requestCount() { return requestCount; } };
 }
 
 test('gruppiert Stationen: DB0ABC mit zwei Ports in einer Karte', () => {
@@ -242,4 +303,72 @@ test('unbekannte Sprache mappt auf en; visibilitychange übernimmt neue Prefs', 
   assert.equal(w.document.documentElement.dataset.theme, 'dark');
   assert.equal(w.document.querySelector('#btn-refresh').textContent, 'Vernieuwen');
   assert.match(w.document.querySelector('#status').textContent, /3 stations · 4 poorten/);
+});
+
+/* ---- Karte (Leaflet-Stub) ------------------------------------------------ */
+
+test('Karte nur mit online + window.L: Initialisierung, Marker und Popup', () => {
+  const { w, leaflet } = setup({ online: true, leaflet: true, landscape: true });
+  assert.equal(leaflet.calls.maps, 1);
+  assert.equal(leaflet.calls.tiles, 1);
+  // DB0ABC, DB0BBS, CB1 haben Koordinaten (DB0NOP fehlt wegen Frequenzfilter)
+  assert.equal(leaflet.calls.markers.length, 3);
+  assert.equal(leaflet.calls.boundsCalls >= 1, true);
+  // Popup mit Name/QTH/Frequenz-Baud-Paaren
+  assert.ok(leaflet.calls.popups.some(p => /DB0ABC/.test(p) && /144\.8 MHz · 1200 Bd/.test(p)));
+  assert.equal(w.document.getElementById('map-pane').hidden, false);
+});
+
+test('Querformat + online: Klick auf Marker waehlt Liste und hebt Marker hervor', () => {
+  const { w, leaflet } = setup({ online: true, leaflet: true, landscape: true });
+  const card = w.document.querySelector('.card[data-callsign="DB0ABC"]');
+  assert.ok(card);
+  leaflet.calls.markers[0].fire('click');
+  assert.equal(card.classList.contains('selected'), true);
+  assert.equal(leaflet.calls.panTo.length >= 1, true);
+  // Markerklick -> Liste; Listenklick -> Auswahl
+  click(w, '.card[data-callsign="DB0BBS"]');
+  assert.equal(card.classList.contains('selected'), false);
+  assert.equal(w.document.querySelector('.card[data-callsign="DB0BBS"]').classList.contains('selected'), true);
+});
+
+test('Hochformat: Klick auf Karte loest keine Auswahl aus; #btn-map oeffnet Kartenansicht', () => {
+  const { w, leaflet } = setup({ online: true, leaflet: true, landscape: false });
+  const card = w.document.querySelector('.card');
+  click(w, '.card');
+  assert.equal(card.classList.contains('open'), true);
+  assert.equal(card.classList.contains('selected'), false);
+  // Marker-Klick im Hochformat: keine Auswahl
+  leaflet.calls.markers[0].fire('click');
+  assert.equal(card.classList.contains('selected'), false);
+  // Kartenansicht oeffnen/schliessen
+  click(w, '#btn-map');
+  assert.equal(w.document.getElementById('app').classList.contains('map-open'), true);
+  click(w, '#btn-map-back');
+  assert.equal(w.document.getElementById('app').classList.contains('map-open'), false);
+});
+
+test('Offline ohne L: keine Map, #map-pane und #btn-map verborgen, Hinweis sichtbar', () => {
+  const { w } = setup({ online: false });
+  assert.equal(w.document.getElementById('map-pane').hidden, true);
+  assert.equal(w.document.getElementById('btn-map').hidden, true);
+  assert.equal(w.document.getElementById('map-offline').hidden, false);
+  assert.match(w.document.getElementById('map-offline').textContent, /Offline/);
+});
+
+test('Offlinegoing entfernt Map-Instanz; online-Ereignis baut sie wieder auf', () => {
+  const { w, leaflet } = setup({ online: true, leaflet: true });
+  assert.equal(leaflet.calls.maps, 1);
+  // offline gehen -> remove() + Verbergen
+  Object.defineProperty(w.navigator, 'onLine', { value: false, configurable: true });
+  w.dispatchEvent(new w.Event('offline'));
+  assert.equal(leaflet.calls.removed, 1);
+  assert.equal(w.document.getElementById('map-pane').hidden, true);
+  assert.equal(w.document.getElementById('map-offline').hidden, false);
+  // online zurueck -> Map neu
+  Object.defineProperty(w.navigator, 'onLine', { value: true, configurable: true });
+  w.dispatchEvent(new w.Event('online'));
+  assert.equal(leaflet.calls.maps, 2);
+  assert.equal(w.document.getElementById('map-pane').hidden, false);
+  assert.equal(w.document.getElementById('map-offline').hidden, true);
 });

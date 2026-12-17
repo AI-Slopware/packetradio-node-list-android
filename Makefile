@@ -1,0 +1,143 @@
+# Packet Radio Nodes — gradle-freier Build
+# Alle Android-Tools liegen ausschließlich lokal unter .android-bin/
+
+CURDIR := $(shell pwd)
+BIN    := $(CURDIR)/.android-bin
+BUILD  := $(CURDIR)/build
+APK    := $(BUILD)/packet-nodes.apk
+PKG    := biz.aventer.packetnodes
+
+CMDLINE_ZIP := commandlinetools-linux-11076708_latest.zip
+CMDLINE_URL := https://dl.google.com/android/repository/$(CMDLINE_ZIP)
+SDKMANAGER  := $(BIN)/cmdline-tools/latest/bin/sdkmanager
+ANDROID_JAR := $(BIN)/platforms/android-35/android.jar
+BT          := $(BIN)/build-tools/35.0.0
+
+# Java: lokal nachladen, wenn javac fehlt (sonst System-JDK nutzen)
+LOCAL_JDK := $(BIN)/jdk
+HAVE_JAVAC := $(shell command -v javac >/dev/null 2>&1 && echo yes)
+ifeq ($(HAVE_JAVAC),yes)
+JAVAC ?= javac
+JAVA  ?= java
+KEYTOOL ?= keytool
+JDK_HOME := $(abspath $(dir $(dir $(shell readlink -f $(shell command -v javac)))))
+JDK_TARGET :=
+else
+JAVAC := $(LOCAL_JDK)/bin/javac
+JAVA  := $(LOCAL_JDK)/bin/java
+KEYTOOL := $(LOCAL_JDK)/bin/keytool
+JDK_HOME := $(LOCAL_JDK)
+JDK_TARGET := $(LOCAL_JDK)/bin/javac
+endif
+
+ADB ?= $(BIN)/platform-tools/adb
+ifdef DEVICE
+ADB_FLAGS := -s $(DEVICE)
+else
+ADB_FLAGS :=
+endif
+
+.PHONY: all data sdk build install run clean test verify
+
+all: build
+
+## Nodes-Daten generieren (Skript kommt vom Daten-Agenten)
+data:
+	@if [ -x tools/fetch_nodes.py ]; then \
+		python3 tools/fetch_nodes.py; \
+	elif [ -f tools/fetch_nodes.py ]; then \
+		python3 tools/fetch_nodes.py; \
+	else \
+		echo "tools/fetch_nodes.py fehlt noch — Daten-Generator übersprungen"; \
+	fi
+
+## Android-SDK lokal nach .android-bin/ laden
+sdk: $(JDK_TARGET) $(ANDROID_JAR) $(BT)/aapt2 $(BIN)/platform-tools/adb
+
+$(LOCAL_JDK)/bin/javac:
+	@mkdir -p $(LOCAL_JDK)
+	curl -fL -o $(BIN)/jdk.tar.gz \
+		'https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse'
+	tar -xzf $(BIN)/jdk.tar.gz -C $(LOCAL_JDK) --strip-components=1
+	rm -f $(BIN)/jdk.tar.gz
+
+$(ANDROID_JAR) $(BT)/aapt2 $(BIN)/platform-tools/adb: $(SDKMANAGER)
+	@mkdir -p $(BIN)
+	yes | JAVA_HOME=$(JDK_HOME) $(SDKMANAGER) --sdk_root=$(BIN) \
+		"platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+	@touch $(BIN)/.sdk-ready
+
+$(SDKMANAGER):
+	@mkdir -p $(BIN)/cmdline-tools/latest
+	curl -fL -o $(BIN)/$(CMDLINE_ZIP) $(CMDLINE_URL)
+	unzip -q -o $(BIN)/$(CMDLINE_ZIP) -d $(BIN)/cmdline-tools/tmp
+	mv $(BIN)/cmdline-tools/tmp/cmdline-tools/* $(BIN)/cmdline-tools/latest/
+	rm -rf $(BIN)/cmdline-tools/tmp $(BIN)/$(CMDLINE_ZIP)
+
+keystore/debug.keystore: $(JDK_TARGET)
+	@mkdir -p $(CURDIR)/keystore
+	$(KEYTOOL) -genkeypair -keystore keystore/debug.keystore \
+		-storepass android -keypass android -alias androiddebugkey \
+		-keyalg RSA -keysize 2048 -validity 10000 \
+		-dname "CN=Android Debug,O=Android,C=US"
+
+## APK bauen: aapt2 → javac → d8 → zip → zipalign → apksigner
+build: sdk $(BUILD)/$(shell basename $(APK))
+
+$(APK): $(BUILD)/classes.dex $(ANDROID_JAR) keystore/debug.keystore $(wildcard www/*)
+	@mkdir -p $(BUILD)
+	rm -f $(BUILD)/base.apk $(BUILD)/aligned.apk $(APK)
+	# Resources + Assets
+	rm -rf $(BUILD)/res-compiled $(BUILD)/res.zip
+	mkdir -p $(BUILD)/res-compiled
+	$(BT)/aapt2 compile --dir app/res -o $(BUILD)/res.zip
+	$(BT)/aapt2 link -o $(BUILD)/base.apk \
+		-I $(ANDROID_JAR) --manifest app/AndroidManifest.xml \
+		-A www --auto-add-overlay $(BUILD)/res.zip
+	# classes.dex muss im APK-Root liegen
+	cd $(BUILD) && zip -q base.apk classes.dex
+	$(BT)/zipalign -f 4 $(BUILD)/base.apk $(BUILD)/aligned.apk
+	$(BT)/apksigner sign --ks keystore/debug.keystore \
+		--ks-pass pass:android --key-pass pass:android \
+		--out $(APK) $(BUILD)/aligned.apk
+	@echo "APK: $(APK) ($$(stat -c%s $(APK)) bytes)"
+
+$(BUILD)/classes.dex: $(shell find app/src -name '*.java') $(ANDROID_JAR)
+	@mkdir -p $(BUILD)/classes $(BUILD)/dex
+	$(JAVAC) -source 8 -target 8 -classpath $(ANDROID_JAR) \
+		-d $(BUILD)/classes $$(find app/src -name '*.java')
+	$(JAVA) -cp $(BT)/lib/d8.jar com.android.tools.r8.D8 \
+		--min-api 24 --lib $(ANDROID_JAR) \
+		--output $(BUILD)/dex $$(find $(BUILD)/classes -name '*.class')
+	cp $(BUILD)/dex/classes.dex $(BUILD)/classes.dex
+
+install: $(APK)
+	$(ADB) $(ADB_FLAGS) install -r $(APK)
+
+run: build
+	$(ADB) $(ADB_FLAGS) shell am start -n $(PKG)/.MainActivity
+
+# jsdom liegt ggf. in einem lokalen scratch-Verzeichnis (nie systemweit installieren)
+JSDOM_DIR ?= $(HOME)/.hermes/cache/scratch/uismoke-deps/node_modules
+NODE_PATH := $(strip $(NODE_PATH)$(if $(NODE_PATH),:)$(if $(wildcard $(JSDOM_DIR)/jsdom),$(JSDOM_DIR),))
+
+test:
+	@if [ -z "$(NODE_PATH)" ]; then \
+		echo "Hinweis: jsdom fehlt - UI-Smoke-Test braucht lokales jsdom (npm install --prefix <dir> jsdom)."; \
+	fi
+	@NODE_PATH="$(NODE_PATH)" node --test tests/*.js
+
+verify: $(APK)
+	@echo "== aapt dump badging =="
+	$(BT)/aapt dump badging $(APK) | head -20
+	@echo "== classes.dex im Root =="
+	@unzip -Z1 $(APK) | grep -qx classes.dex && echo "OK: classes.dex" || { echo "FEHLER: classes.dex fehlt"; exit 1; }
+	@echo "== Startseite im APK =="
+	@unzip -Z1 $(APK) | grep -qx assets/index.html && echo "OK: assets/index.html" || { echo "FEHLER: assets/index.html fehlt"; exit 1; }
+	@echo "== apksigner verify =="
+	$(BT)/apksigner verify --verbose $(APK)
+	@echo "== assets =="
+	@unzip -l $(APK) | grep 'assets/'
+
+clean:
+	rm -rf $(BUILD)

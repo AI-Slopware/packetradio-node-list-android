@@ -1,0 +1,30 @@
+# Lokale Android-Tools / SDK (vom Makefile nachgeladen)
+.android-bin/
+
+# Build-Artefakte
+build/
+*.apk
+*.idsig
+*.dex
+*.class
+*.jar
+
+# Lokaler Debug-Keystore (wird bei Bedarf neu erzeugt)
+keystore/
+
+# Generierte Daten (make data erzeugt sie neu)
+data/nodes.csv
+www/nodes-data.js
+
+# Node-/Python-Nebenprodukte
+node_modules/
+__pycache__/
+*.pyc
+
+# IDE / Gradle / Betriebssystem
+.idea/
+.gradle/
+local.properties
+*.iml
+.DS_Store
+Thumbs.db

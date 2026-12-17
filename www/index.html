@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Packet Radio Nodes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="hdr">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">◈</span>
+        <div>
+          <h1 data-i18n="title">Packet Radio Nodes</h1>
+          <p class="subtitle" data-i18n="subtitle">Nodes · Digipeater · BBS — nach Standort sortiert</p>
+        </div>
+      </div>
+      <button id="btn-locate" class="icon-btn" title="Standort aktualisieren" aria-label="Standort aktualisieren">⌖</button>
+    </header>
+
+    <section class="panel" aria-label="Steuerung">
+      <div class="find-row">
+        <input id="search" type="search" data-i18n-ph="search" placeholder="Rufzeichen, QTH, Kommentar …" autocomplete="off" spellcheck="false">
+        <button id="btn-refresh" class="btn" data-i18n="refresh" title="Daten aktualisieren">Aktualisieren</button>
+      </div>
+      <div class="filter-row" id="filters" role="group" aria-label="Typ filter">
+        <button class="chip active" data-filter="all" data-i18n="all">Alle</button>
+        <button class="chip" data-filter="node" data-i18n="nodes">Nodes</button>
+        <button class="chip" data-filter="digi" data-i18n="digis">Digipeater</button>
+        <button class="chip" data-filter="bbs" data-i18n="bbs">BBS</button>
+      </div>
+      <div class="qth-row">
+        <label for="qth" data-i18n="qthLabel">Standort / QTH</label>
+        <input id="qth" type="text" data-i18n-ph="qthPh" placeholder="JO30au oder 50.9, 10.3" autocomplete="off" spellcheck="false">
+        <button id="btn-qth" class="btn ghost" data-i18n="apply">Setzen</button>
+        <button id="btn-qth-clear" class="btn ghost" data-i18n="clear">Klar</button>
+      </div>
+      <div class="status" id="status" aria-live="polite">…</div>
+    </section>
+
+    <main>
+      <div id="list" class="list" aria-live="polite"></div>
+      <div id="empty" class="empty" hidden data-i18n="empty">Keine Treffer.</div>
+      <button id="btn-more" class="btn more" hidden data-i18n="more">Mehr anzeigen</button>
+    </main>
+
+    <footer class="foot">
+      <span data-i18n="source">Quelle: nodes.ukpacketradio.network</span>
+      <span id="version"></span>
+    </footer>
+  </div>
+
+  <script src="nodes-data.js"></script>
+  <script src="nodes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

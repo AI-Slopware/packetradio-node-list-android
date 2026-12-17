@@ -277,7 +277,18 @@
 
   /* Zeilen mit gleichem callsign -> Stationen; nur Ports mit freq > 0. */
   function groupStations(rows) {
-    var order = [], byCs = {};
+    var order = [], byCs = {}, stationRank = Object.create(null), stationType = Object.create(null);
+    // Typ aus ALLEN Zeilen eines Callsigns bestimmen - auch aus Ports ohne Frequenz.
+    (rows || []).forEach(function (r) {
+      if (!r) return;
+      var cs = r.callsign == null ? "" : String(r.callsign);
+      var t = classify({ comment: r.comment, mode: r.mode, usage: r.usage,
+        software: r.software, type: r.type });
+      var rank = TYPE_RANK[t] != null ? TYPE_RANK[t] : 0;
+      if (stationRank[cs] === undefined || rank > stationRank[cs]) {
+        stationRank[cs] = rank; stationType[cs] = t;
+      }
+    });
     (rows || []).forEach(function (r) {
       if (!r) return;
       var cs = r.callsign == null ? "" : String(r.callsign);
@@ -304,11 +315,10 @@
       }
       if (!st.software && r.software != null && r.software !== "") st.software = String(r.software);
       if (!st.reported && r.reported != null && r.reported !== "") st.reported = String(r.reported);
-      // Typ-Prioritaet bbs > digi > node
-      var t = classify({ comment: r.comment, mode: r.mode, usage: r.usage,
-        software: r.software, type: r.type });
-      var rank = TYPE_RANK[t] != null ? TYPE_RANK[t] : 0;
-      if (rank > st._rank) { st._rank = rank; st.type = t; }
+      // Stationstyp aus allen Ports des Callsigns (inkl. frequenzloser Ports)
+      var t = stationType[cs] || "node";
+      st._rank = stationRank[cs] === undefined ? 0 : stationRank[cs];
+      st.type = t;
       var baud = Number(r.baud);
       st.ports.push({
         freq: f,

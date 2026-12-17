@@ -38,7 +38,7 @@ else
 ADB_FLAGS :=
 endif
 
-.PHONY: all data license sdk build apk verify-release install run clean test verify
+.PHONY: all data csv license sdk build apk verify-release install run clean test verify
 
 all: build
 
@@ -53,6 +53,10 @@ data:
 	else \
 		echo "tools/fetch_nodes.py fehlt noch — Daten-Generator übersprungen"; \
 	fi
+
+## Aktuelle data/nodes.csv in www/nodes-data.js uebernehmen (immer bei Build/Install/APK)
+csv:
+	@python3 tools/csv_to_js.py
 
 ## Android-SDK lokal nach .android-bin/ laden
 sdk: $(JDK_TARGET) $(ANDROID_JAR) $(BT)/aapt2 $(BIN)/platform-tools/adb
@@ -87,7 +91,7 @@ keystore/debug.keystore: $(JDK_TARGET)
 ## APK bauen: aapt2 → javac → d8 → zip → zipalign → apksigner
 build: license sdk $(BUILD)/$(shell basename $(APK))
 
-$(APK): $(BUILD)/classes.dex $(ANDROID_JAR) keystore/debug.keystore $(wildcard www/*)
+$(APK): $(BUILD)/classes.dex $(ANDROID_JAR) keystore/debug.keystore csv $(wildcard www/*)
 	@mkdir -p $(BUILD)
 	rm -f $(BUILD)/base.apk $(BUILD)/aligned.apk $(APK)
 	# Resources + Assets

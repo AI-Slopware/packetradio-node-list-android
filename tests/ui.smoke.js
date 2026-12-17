@@ -132,7 +132,7 @@ function setup(opts) {
       requestCount++;
       assert.equal(method, 'GET');
       assert.match(url, /nodedata/);
-      w.bridgeCallback(id, true, 200, JSON.stringify({ nodes: {
+      w.bridgeCallback(id, true, 200, JSON.stringify({ nodes: opts.apiRows || {
         LIVE1: { callsign: 'LIVE1', received: '2026-01-01T00:00:00', location: { coords: { lat: 50, lon: 9 }, locator: 'JO20' },
           software: { name: 'BPQ', version: '6' },
           ports: [{ id: '1', comment: 'BBS Test', baud: 1200, freq: 145.05, mode: 'AX.25' }] }
@@ -228,11 +228,55 @@ test('manueller QTH hat Vorrang', () => {
   assert.match(w.document.querySelector('#status').textContent, /manuell/);
 });
 
-test('Aktualisieren übernimmt API-Daten', () => {
+test('Aktualisieren uebernimmt API-Daten', () => {
   const { w } = setup();
   click(w, '#btn-refresh');
-  assert.deepEqual(names(w), ['LIVE1']);
+  // Merge-Vertrag: CSV-Stationen bleiben erhalten, LIVE1 kommt dazu
+  assert.deepEqual(names(w), ['DB0ABC', 'CB1', 'DB0BBS', 'LIVE1']);
   assert.match(w.document.querySelector('#status').textContent, /live/);
+  // Statusmeldung nennt die Gesamtzahl der gemergten Stationen
+  assert.match(w.document.querySelector('#status').textContent, /4 Stationen/);
+});
+
+test('CSV-Node, den die API nicht liefert, bleibt nach Refresh sichtbar', () => {
+  const { w } = setup();
+  click(w, '#btn-refresh');
+  // DB0BBS und CB1 stehen nur in der CSV -> muessen erhalten bleiben
+  assert.ok(w.document.querySelector('.card[data-callsign="DB0BBS"]'));
+  assert.ok(w.document.querySelector('.card[data-callsign="CB1"]'));
+  // Live-Cache enthaelt die gemergten Zeilen
+  const cache = JSON.parse(w.localStorage.getItem('packetnodes.live'));
+  const cs = cache.rows.map(r => String(r.callsign).toUpperCase());
+  assert.ok(cs.includes('DB0BBS') && cs.includes('LIVE1'));
+});
+
+test('gleicher Callsign in CSV und API: kein Duplikat, API-Ports gewinnen', () => {
+  const apiRows = { DB0ABC: { callsign: 'DB0ABC',
+    received: '2026-01-01T00:00:00', location: { coords: { lat: 51, lon: 11 }, locator: 'JO41' },
+    software: { name: 'API-SW', version: '1' },
+    ports: [{ id: '1', comment: 'API port', baud: 300, freq: 145999000, mode: 'AX.25' }] } };
+  const { w } = setup({ apiRows });
+  click(w, '#btn-refresh');
+  // DB0ABC genau einmal, mit den API-Ports (nicht den CSV-Ports)
+  assert.deepEqual(names(w).filter(n => n === 'DB0ABC').length, 1);
+  const card = w.document.querySelector('.card[data-callsign="DB0ABC"]');
+  const freqs = Array.from(card.querySelectorAll('.portline .pair')).map(n => n.textContent);
+  assert.deepEqual(freqs, ['145.999 MHz · 300 Bd']);
+  // CSV-Only-Station bleibt weiterhin sichtbar
+  assert.ok(w.document.querySelector('.card[data-callsign="DB0BBS"]'));
+});
+
+test('Manuell als BBS markierte CSV-Station bleibt nach API-Refresh BBS', () => {
+  const apiRows = { DB0BBS: { callsign: 'DB0BBS',
+    received: '2026-01-01T00:00:00', location: { coords: { lat: 50, lon: 9 }, locator: 'JO20' },
+    software: { name: 'API-SW', version: '1' },
+    ports: [{ id: '3', comment: 'API port without keyword', baud: 1200, freq: 145050000, mode: 'AX.25' }] } };
+  const { w } = setup({ apiRows });
+  click(w, '#btn-refresh');
+  const card = w.document.querySelector('.card[data-callsign="DB0BBS"]');
+  assert.equal(card.getAttribute('data-type'), 'bbs');
+  click(w, '[data-filter="bbs"]');
+  assert.deepEqual(names(w), ['DB0BBS']);
 });
 
 test('Fehlercallback lässt bestehende Daten stehen', () => {

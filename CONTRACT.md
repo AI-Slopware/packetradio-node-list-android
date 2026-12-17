@@ -68,7 +68,8 @@ All/Nodes/Digipeaters/BBS, search, refresh button, QTH input, detail expand.
   `{callsign, qth, lat, lon, type, software, reported, ports:[{freq, baud, comment, port,
   band, mode, modulation, bitrate, usage, service}]}`.
   Only ports with `freq > 0` are taken over; stations without frequency are dropped entirely.
-  Station `type`: `bbs` > `digi` > `node` (across the taken-over ports).
+  Station `type`: `bbs` > `digi` > `node`, computed across **all** rows of the callsign
+  (including frequency-less ports), while `ports[]` contains only frequency-bearing rows.
 - UI: second filter `state.service` (`all|ham|cb`) next to `state.filter` (`all|node|digi|bbs`).
   The service filter applies to ports (only show matching frequency/baud pairs), the type filter
   applies to stations. An entry without a frequency is never displayed.
@@ -87,6 +88,14 @@ All/Nodes/Digipeaters/BBS, search, refresh button, QTH input, detail expand.
   (`packetnodes.live`) is likewise valid for 24 h. Only then is the embedded
   CSV used as the basis again.
 - i18n: new key `refreshWait` with placeholder `{wait}` (e.g. "23h 30min").
+- `make csv` converts the current `data/nodes.csv` into `www/nodes-data.js` without any
+  network access. It is a prerequisite of `$(APK)`, therefore `make build`,
+  `make install` and `make apk` always bundle the latest CSV contents.
+- API rows are merged, not substituted: `mergeRows(base, incoming)` drops base rows
+  whose callsign occurs in `incoming` (case-insensitive), keeps all other base rows and
+  appends all incoming rows. A `bbs`/`digi` type set in the base rows is copied onto
+  incoming rows of the same callsign so manual classification survives a refresh.
+  `bridgeCallback('nodes-*')` stores the merged rows in `state.rows` and in `packetnodes.live`.
 
 ## Language / theme (system settings)
 

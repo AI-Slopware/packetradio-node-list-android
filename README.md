@@ -23,6 +23,11 @@ this data and generates from it:
 `data/.last-update`. Another call within the lockout period loads nothing and leaves
 the existing CSV unchanged. `make data FORCE=1` can deliberately bypass the lockout.
 
+`make build`, `make install` and `make apk` always run `make csv` first: the current
+`data/nodes.csv` is converted into `www/nodes-data.js` and packed into the APK, so
+manually added CSV entries appear immediately. These targets do **not** fetch from the
+API – the 24 h lockout applies only to `make data`.
+
 The CSV is bundled into the APK; the app therefore works without a network. The
 **Refresh** button fetches live data from the API, also at earliest every 24 hours;
 before that it shows the remaining time. The live data is kept in local storage for
@@ -84,7 +89,8 @@ under `.android-bin/` in the project directory – no system or Nix packages
 are installed and `ANDROID_HOME` is not used.
 
 ```sh
-make data      # generate CSV + nodes-data.js
+make data      # fetch API data (max. once per 24 h) -> CSV + nodes-data.js
+make csv       # convert the current data/nodes.csv into www/nodes-data.js
 make license   # generate www/license.js from LICENSE
 make sdk       # download SDK/JDK locally (happens automatically on make build)
 make build     # build APK
@@ -132,6 +138,11 @@ bridge (no device connected); the data shown is representative.
 
 - The app sorts, it does not transmit itself: frequency/baud come from the reported
   data; where the API reports 0, they are supplemented from the comment if possible.
-- Live refresh requires internet; the embedded CSV remains usable offline.
+- Live refresh requires internet; the embedded CSV remains usable offline. API data is
+  **merged** with it: nodes present only in the CSV are kept, nodes returned by the
+  API replace the older rows for that callsign, and a manual `bbs`/`digi` type from the
+  CSV is retained for that callsign.
 - "BBS"/"digipeater" are classified from comment/mode; the source itself
-  does not provide a fixed category.
+  does not provide a fixed category. The station type uses **all** ports of a callsign,
+  including ports without a frequency – only the port list itself shows frequency-bearing
+  ports.

@@ -344,6 +344,18 @@ test("groupStations: Typ-Prioritaet bbs > digi > node", () => {
   assert.strictEqual(digiOnly[0].type, "digi");
 });
 
+test("groupStations: BBS aus frequenzlosem Port macht die ganze Station zu BBS", () => {
+  const stations = N.groupStations([
+    { callsign: "GB7XYZ", qth: "JO30", freq: "144.95", baud: "1200",
+      comment: "2m FM", lat: 50, lon: 9, port: "1", type: "node" },
+    { callsign: "GB7XYZ", qth: "JO30", freq: "", baud: "",
+      comment: "AXUDP Mailbox - GB7XYZ-1", port: "3", type: "bbs" }
+  ]);
+  assert.strictEqual(stations.length, 1);
+  assert.strictEqual(stations[0].type, "bbs");
+  assert.strictEqual(stations[0].ports.length, 1, "frequenzloser Port bleibt verborgen");
+});
+
 test("groupStations: Reihenfolge der ersten Begegnung bleibt stabil", () => {
   const rows = stationRows();
   // mischen: Z-Station zuerst

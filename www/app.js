@@ -288,6 +288,33 @@
     });
   }
 
+  /* Merge-Vertrag: Live-Zeilen ersetzen Base-Zeilen mit gleichem Callsign
+     (case-insensitive), alle anderen Base-Zeilen bleiben erhalten; die
+     incoming-Zeilen werden angehängt. So gehen CSV-Stationen, die die API
+     nicht mehr liefert, nicht verloren, und API-Ports gewinnen. */
+  function mergeRows(base, incoming) {
+    base = base || [];
+    incoming = incoming || [];
+    var overrides = Object.create(null);
+    var manualType = Object.create(null);
+    base.forEach(function (r) {
+      var cs = String((r && r.callsign) || '').toLowerCase();
+      var t = String((r && r.type) || 'node').toLowerCase();
+      // Eine manuell in der CSV gesetzte Kennzeichnung (bbs/digi) gilt pro Callsign
+      // weiter, auch wenn die API den Node mit einem anderen Kommentar liefert.
+      if (t === 'bbs' || (t === 'digi' && manualType[cs] !== 'bbs')) manualType[cs] = t;
+    });
+    incoming.forEach(function (r) {
+      overrides[String((r && r.callsign) || '').toLowerCase()] = true;
+      var t = manualType[String((r && r.callsign) || '').toLowerCase()];
+      if (r && t && t !== 'node') r.type = t;
+    });
+    var kept = base.filter(function (r) {
+      return !overrides[String((r && r.callsign) || '').toLowerCase()];
+    });
+    return kept.concat(incoming);
+  }
+
   function parseQth(text) {
     if (!text) return null;
     var s = text.trim();
@@ -613,12 +640,12 @@
       var json = JSON.parse(responseText);
       var rows = Nodes.rowsFromApi(json);
       if (!rows.length) throw new Error('empty');
-      state.rows = rows;
+      state.rows = mergeRows(state.rows, rows);
       state.src = 'live';
       state.limit = PAGE;
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: rows })); } catch (e) {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: state.rows })); } catch (e) {}
       try { localStorage.setItem(LAST_UPDATE_KEY, String(Date.now())); } catch (e) {}
-      setStatus(fmt(tr('refreshOk'), { n: stationsFor(rows).length }));
+      setStatus(fmt(tr('refreshOk'), { n: stationsFor(state.rows).length }));
       render();
     } catch (e) {
       setStatus(fmt(tr('refreshFail'), { s: e.message }));

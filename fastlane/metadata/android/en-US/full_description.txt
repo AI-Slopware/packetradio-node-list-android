@@ -1,0 +1,13 @@
+Packet Radio Nodes lists packet radio nodes, digipeaters and BBS stations by distance from your current location.
+
+- Same callsigns are grouped into one station card.
+- Frequency and baud are shown as a pair with the original comment.
+- Entries without a frequency are hidden.
+- Filter by node/digipeater/BBS and by amateur radio/CB.
+- Android location or a manual Maidenhead locator (e.g. JO30au).
+- Landscape tablets show list and OpenStreetMap map side by side; in portrait the map opens via an icon.
+- Works offline with bundled CSV; refresh merges API data (max. once per 24 h).
+- Six languages and light/dark theme follow system settings.
+
+Source: https://github.com/AI-Slopware/packetradio-node-list-android
+Privacy policy: https://www.aventer.biz/datenschutz/

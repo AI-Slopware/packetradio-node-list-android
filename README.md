@@ -142,6 +142,8 @@ privacy policy, release checklist, generated icon/feature graphic/screenshots) a
 `make bundle` for the signed Play App Bundle and `make unsigned` for the unsigned
 APK that F-Droid signs itself. The app targets API 36 as required by Google Play.
 The published privacy policy is at https://www.aventer.biz/datenschutz/.
+For the fastest F-Droid route see `docs/fdroid/QUICKSTART.md` (own repo via
+GitHub Pages or IzzyOnDroid); official inclusion is described in `docs/fdroid/SUBMISSION.md`.
 
 ## Notes
 

@@ -681,6 +681,13 @@
     leafCoords = {};
   }
 
+  /* Leaflet muss nach dem Einblenden des Containers die Groesse neu messen;
+     sonst bleibt die Karte im Hochformat auf 0x0 bzw. in einem winzigen Feld. */
+  function refreshMapSize() {
+    if (!leafMap || typeof leafMap.invalidateSize !== 'function') return;
+    try { leafMap.invalidateSize({ animate: false }); } catch (e) {}
+  }
+
   function escapeHtml(s) {
     return String(s === undefined || s === null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -778,7 +785,7 @@
     if (!mapAvailable()) destroyMap();
     syncMapVisibility();
     if (!isLandscape()) { state.selected = null; syncSelection(); }
-    if (mapAvailable()) updateMap(visibleStations());
+    if (mapAvailable()) { updateMap(visibleStations()); refreshMapSize(); }
   }
 
   function bind() {

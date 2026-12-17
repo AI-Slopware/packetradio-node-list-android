@@ -821,6 +821,9 @@
       document.getElementById('app').classList.add('map-open');
       reevalMap();
       if (mapAvailable()) { render(); updateMap(visibleStations()); }
+      // Erst nach dem Einblenden des Containers kann Leaflet die Groesse korrekt messen.
+      refreshMapSize();
+      setTimeout(refreshMapSize, 100);
     });
     var btnBack = $('btn-map-back');
     if (btnBack) btnBack.addEventListener('click', function () {
@@ -853,6 +856,8 @@
     window.addEventListener('offline', reevalMap);
     window.addEventListener('focus', reevalMap);
     document.addEventListener('visibilitychange', reevalMap);
+    window.addEventListener('resize', refreshMapSize);
+    window.addEventListener('orientationchange', function () { setTimeout(refreshMapSize, 200); });
   }
 
   if (document.readyState === 'loading') {

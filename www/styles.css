@@ -121,13 +121,14 @@ html[data-theme="light"] #services .chip.active { color: #ffffff; }
 /* Hochformat: Kartenansicht per #app.map-open */
 @media (orientation: portrait) {
   #btn-map { display: inline-block; }
+  #app.map-open { padding-bottom: 8px; }
   #app.map-open #map-pane { display: flex; flex-direction: column; gap: 8px;
-    height: calc(100dvh - 96px); min-height: 320px; }
+    height: calc(100dvh - 84px); min-height: 320px; }
   #app.map-open main > .main-col { display: none; }
   #app.map-open .panel { display: none; }
   #app.map-open #btn-map-back { display: inline-block; }
   #map-pane { flex: 1; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  #map { flex: 1; }
+  #app.map-open #map { flex: 1 1 auto; min-height: 0; height: auto; }
 }
 
 /* Querformat ab 700px: Liste links, Karte rechts (immer sichtbar) */

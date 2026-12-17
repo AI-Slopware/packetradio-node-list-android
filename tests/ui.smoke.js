@@ -37,7 +37,7 @@ function click(w, selector) {
 
 /* Leaflet-Stub:zaehlt Instanzen/Marker, erlaubt Klicks auf Marker. */
 function makeLeaflet() {
-  const calls = { maps: 0, tiles: 0, markers: [], panTo: [], removed: 0, popups: [], boundsCalls: 0 };
+  const calls = { maps: 0, tiles: 0, markers: [], panTo: [], removed: 0, popups: [], boundsCalls: 0, invalidateSize: 0 };
   function markerStub(latlng, style) {
     const m = {
       latlng, style: Object.assign({}, style), _handlers: {}, _popup: null,
@@ -56,6 +56,7 @@ function makeLeaflet() {
       addLayer(l) { this._layers.push(l); return this; },
       removeLayer(l) { const i = this._layers.indexOf(l); if (i >= 0) this._layers.splice(i, 1); },
       fitBounds() { calls.boundsCalls++; },
+      invalidateSize() { calls.invalidateSize++; },
       panTo(ll) { calls.panTo.push(ll); },
       remove() { calls.removed++; }
     };
@@ -346,6 +347,13 @@ test('Hochformat: Klick auf Karte loest keine Auswahl aus; #btn-map oeffnet Kart
   assert.equal(w.document.getElementById('app').classList.contains('map-open'), true);
   click(w, '#btn-map-back');
   assert.equal(w.document.getElementById('app').classList.contains('map-open'), false);
+});
+
+test('Hochformat: Kartenbutton laesst Leaflet die Groesse neu messen', () => {
+  const { w, leaflet } = setup({ online: true, leaflet: true, landscape: false });
+  const before = leaflet.calls.invalidateSize;
+  click(w, '#btn-map');
+  assert.ok(leaflet.calls.invalidateSize > before, 'invalidateSize wurde nicht aufgerufen');
 });
 
 test('Offline ohne L: keine Map, #map-pane und #btn-map verborgen, Hinweis sichtbar', () => {

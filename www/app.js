@@ -5,22 +5,23 @@
   var DICT = {
     de: {
       title: 'Packet Radio Nodes',
-      subtitle: 'Nodes · Digipeater · BBS — nach Standort sortiert',
+      subtitle: 'Stationen · Digipeater · BBS — nach Standort sortiert',
       search: 'Rufzeichen, QTH, Kommentar …',
       refresh: 'Aktualisieren',
       all: 'Alle', nodes: 'Nodes', digis: 'Digipeater', bbs: 'BBS',
+      svcAll: 'Alle', svcHam: 'Amateurfunk', svcCb: 'CB-Funk',
       qthLabel: 'Standort / QTH', qthPh: 'JO30au oder 50.9, 10.3', apply: 'Setzen', clear: 'Klar',
       empty: 'Keine Treffer.', more: 'Mehr anzeigen',
       source: 'Quelle: nodes.ukpacketradio.network',
-      statusBase: '{n} Einträge · Quelle: {src}',
+      statusBase: '{n} Stationen · {p} Ports · Quelle: {src}',
       posGps: 'GPS/Netz', posManual: 'manuell', posNone: 'kein Standort',
       noSort: 'Kein Standort → alphabetisch sortiert.',
-      refreshOk: 'Live-Daten geladen · {n} Einträge',
+      refreshOk: 'Live-Daten geladen · {n} Stationen',
       refreshing: 'Lade Live-Daten …',
       refreshFail: 'Aktualisierung fehlgeschlagen ({s}). Zeige gespeicherte Daten.',
       locating: 'Standort wird ermittelt …',
       locateFail: 'Standort nicht verfügbar: {e}',
-      qthBad: 'QTH nicht erkannt. BitteLocator (z. B. JO30au) oder „lat, lon" eingeben.',
+      qthBad: 'QTH nicht erkannt. Bitte Locator (z. B. JO30au) oder „lat, lon" eingeben.',
       qthSet: 'Standort manuell gesetzt: {q}',
       qthCleared: 'Manueller Standort entfernt.',
       unknown: 'unbekannt',
@@ -30,17 +31,18 @@
     },
     en: {
       title: 'Packet Radio Nodes',
-      subtitle: 'Nodes · digipeaters · BBS — sorted by location',
+      subtitle: 'Stations · digipeaters · BBS — sorted by location',
       search: 'Callsign, QTH, comment …',
       refresh: 'Refresh',
       all: 'All', nodes: 'Nodes', digis: 'Digipeaters', bbs: 'BBS',
+      svcAll: 'All', svcHam: 'Amateur', svcCb: 'CB',
       qthLabel: 'Location / QTH', qthPh: 'JO30au or 50.9, 10.3', apply: 'Apply', clear: 'Clear',
       empty: 'No matches.', more: 'Show more',
       source: 'Source: nodes.ukpacketradio.network',
-      statusBase: '{n} entries · source: {src}',
+      statusBase: '{n} stations · {p} ports · source: {src}',
       posGps: 'GPS/network', posManual: 'manual', posNone: 'no location',
       noSort: 'No location → sorted alphabetically.',
-      refreshOk: 'Live data loaded · {n} entries',
+      refreshOk: 'Live data loaded · {n} stations',
       refreshing: 'Loading live data …',
       refreshFail: 'Refresh failed ({s}). Showing saved data.',
       locating: 'Getting location …',
@@ -80,7 +82,7 @@
   var PAGE = 150;
 
   var state = {
-    rows: [], filter: 'all', query: '', limit: PAGE,
+    rows: [], filter: 'all', service: 'all', query: '', limit: PAGE,
     pos: null, src: 'csv', lastLoc: null
   };
   var bridge = window.AndroidBridge || null;
@@ -93,8 +95,12 @@
   }
   function setStatus(text) { var el = $('status'); if (el) el.textContent = text; }
   function statusBase() {
+    var vis = visibleStations();
+    var ports = 0;
+    vis.forEach(function (x) { ports += x.ports.length; });
     return fmt(tr('statusBase'), {
-      n: state.rows.length,
+      n: vis.length,
+      p: ports,
       src: state.src === 'live' ? 'API (live)' : 'CSV'
     });
   }
@@ -136,20 +142,110 @@
     state.src = 'csv';
   }
 
-  function visibleRows() {
+  /* ---- Gruppierung / Funkdienst ------------------------------------------ */
+
+  /* Fallback für serviceForFreq, falls nodes.js sie noch nicht liefert. */
+  var HAM_BANDS = [[1.8, 2.0], [3.5, 3.9], [5.3, 5.4], [7.0, 7.3], [10.1, 10.15],
+    [14.4, 14.5], [18.0, 18.1], [21.0, 21.5], [24.89, 24.99], [28.0, 29.7],
+    [50, 54], [144, 148], [430, 440], [1240, 1300], [2300, 2450], [3400, 3500],
+    [5650, 5875], [10000, 10500], [24000, 24250]];
+
+  function fallbackService(freq) {
+    var f = Number(freq);
+    if (!isFinite(f) || f <= 0) return 'other';
+    if (f >= 26.5 && f <= 27.99) return 'cb';
+    for (var i = 0; i < HAM_BANDS.length; i++) {
+      if (f >= HAM_BANDS[i][0] && f <= HAM_BANDS[i][1]) return 'ham';
+    }
+    return 'other';
+  }
+
+  function portServiceOf(port) {
+    if (port && port.service) return port.service;
+    if (window.Nodes && typeof Nodes.serviceForFreq === 'function') {
+      return Nodes.serviceForFreq(port ? port.freq : '');
+    }
+    return fallbackService(port ? port.freq : '');
+  }
+
+  /* Fallback für groupStations, falls nodes.js sie noch nicht liefert
+     (Vertrag: nur Ports mit freq>0, Stationen ohne Frequenz entfallen). */
+  function localGroupStations(rows) {
+    var index = {}, list = [];
+    (rows || []).forEach(function (r) {
+      var f = Number(r.freq);
+      if (!isFinite(f) || f <= 0) return; // Einträge ohne Frequenz werden nie angezeigt
+      var cs = String(r.callsign || '');
+      if (!(cs in index)) {
+        index[cs] = list.length;
+        list.push({ callsign: cs, qth: '', lat: null, lon: null, type: 'node',
+          software: '', reported: '', ports: [] });
+      }
+      var s = list[index[cs]];
+      if (!s.qth && r.qth) s.qth = r.qth;
+      if (s.lat === null && r.lat !== null && r.lat !== '' && isFinite(Number(r.lat))) {
+        s.lat = Number(r.lat); s.lon = Number(r.lon);
+      }
+      if (!s.software && r.software) s.software = r.software;
+      if (!s.reported && r.reported) s.reported = r.reported;
+      s.ports.push({ freq: f, baud: Number(r.baud) || 0, comment: r.comment || '',
+        port: r.port || '', band: r.band || '', mode: r.mode || '',
+        modulation: r.modulation || '', bitrate: r.bitrate || '', usage: r.usage || '',
+        service: portServiceOf({ freq: f }) });
+    });
+    var rank = { node: 0, digi: 1, bbs: 2 };
+    list.forEach(function (s) {
+      var t = 'node';
+      s.ports.forEach(function (p) {
+        var pt = window.Nodes && Nodes.classify
+          ? Nodes.classify({ comment: p.comment, mode: p.mode, usage: p.usage, software: s.software })
+          : 'node';
+        if (rank[pt] > rank[t]) t = pt;
+      });
+      s.type = t;
+    });
+    return list;
+  }
+
+  function stationsFor(rows) {
+    if (window.Nodes && typeof Nodes.groupStations === 'function') {
+      return Nodes.groupStations(rows) || [];
+    }
+    return localGroupStations(rows);
+  }
+
+  /* Sichtbare Stationen als [{station, ports[]}]; Dienstfilter wirkt auf Ports,
+     Typfilter auf Stationen; Stationen ohne passende Ports entfallen. */
+  function visibleStations() {
     var q = state.query.toLowerCase();
-    var out = state.rows.filter(function (r) {
-      if (state.filter !== 'all' && (r.type || 'node') !== state.filter) return false;
-      if (!q) return true;
-      return [r.callsign, r.qth, r.comment, r.freq, r.baud, r.software, r.port, r.mode]
-        .join(' ').toLowerCase().indexOf(q) !== -1;
+    var out = [];
+    stationsFor(state.rows).forEach(function (s) {
+      if (state.filter !== 'all' && (s.type || 'node') !== state.filter) return;
+      var ports = (s.ports || []).filter(function (p) {
+        if (!(Number(p.freq) > 0)) return false; // ohne Frequenz nie anzeigen
+        return state.service === 'all' || portServiceOf(p) === state.service;
+      });
+      if (!ports.length) return;
+      if (q) {
+        var hay = [s.callsign, s.qth, s.software];
+        ports.forEach(function (p) {
+          hay.push(p.freq, p.baud, p.comment, p.port, p.mode);
+        });
+        if (hay.join(' ').toLowerCase().indexOf(q) === -1) return;
+      }
+      out.push({ station: s, ports: ports });
     });
     var pos = state.pos;
     if (pos) {
-      out = Nodes.sortByDistance(out, pos.lat, pos.lon);
+      var ordered = Nodes.sortByDistance(out.map(function (x) { return x.station; }),
+        pos.lat, pos.lon);
+      out = ordered.map(function (s) {
+        for (var i = 0; i < out.length; i++) if (out[i].station === s) return out[i];
+        return null;
+      }).filter(Boolean);
     } else {
-      out = out.slice().sort(function (a, b) {
-        return String(a.callsign || '').localeCompare(String(b.callsign || ''));
+      out.sort(function (a, b) {
+        return String(a.station.callsign || '').localeCompare(String(b.station.callsign || ''));
       });
     }
     return out;
@@ -162,42 +258,66 @@
     return n;
   }
 
-  function cardFor(r) {
+  function pairText(port) {
+    var f = port.freq;
+    var fn = Number(f);
+    var freqStr = isFinite(fn) && fn > 0 ? fn + ' MHz' : '—';
+    var baud = Number(port.baud);
+    return freqStr + ' · ' + (isFinite(baud) && baud > 0 ? baud + ' Bd' : '—');
+  }
+
+  function stationCard(s, ports) {
     var card = el('div', 'card');
-    card.setAttribute('data-type', r.type || 'node');
+    card.setAttribute('data-type', s.type || 'node');
+    card.setAttribute('data-callsign', s.callsign || '');
     var top = el('div', 'top');
-    top.appendChild(el('span', 'name', r.callsign || '—'));
-    top.appendChild(el('span', 'badge', tr((r.type || 'node') === 'digi' ? 'digis' :
-      (r.type === 'bbs' ? 'bbs' : 'nodes'))));
+    top.appendChild(el('span', 'name', s.callsign || '—'));
+    top.appendChild(el('span', 'badge', tr((s.type || 'node') === 'digi' ? 'digis' :
+      (s.type === 'bbs' ? 'bbs' : 'nodes'))));
     var pos = state.pos;
-    var dist = (pos && typeof r.lat === 'number' && typeof r.lon === 'number')
-      ? Nodes.distanceKm(pos.lat, pos.lon, r.lat, r.lon) : null;
+    var dist = (pos && typeof s.lat === 'number' && typeof s.lon === 'number')
+      ? Nodes.distanceKm(pos.lat, pos.lon, s.lat, s.lon) : null;
     if (dist !== null) top.appendChild(el('span', 'dist', dist.toFixed(1) + ' km'));
     card.appendChild(top);
 
     var meta = el('div', 'meta');
-    meta.appendChild(el('span', '', tr('detail.qth') + ': '));
-    var qv = el('b', '', r.qth || tr('unknown'));
-    meta.lastChild.appendChild(qv);
-    meta.appendChild(el('span', '', 'Freq: '));
-    meta.lastChild.appendChild(el('b', '', Nodes.formatFreq(r)));
-    meta.appendChild(el('span', '', 'Baud: '));
-    meta.lastChild.appendChild(el('b', '', r.baud ? r.baud : '—'));
+    var qwrap = el('span', '', tr('detail.qth') + ': ');
+    qwrap.appendChild(el('b', '', s.qth || tr('unknown')));
+    meta.appendChild(qwrap);
     card.appendChild(meta);
-    if (r.comment) card.appendChild(el('div', 'comment', r.comment));
+
+    /* Pro Port: Frequenz + Baud als zusammengehöriges Paar mit Kommentar. */
+    var lines = el('div', 'portlines');
+    ports.forEach(function (p) {
+      var line = el('div', 'portline');
+      line.setAttribute('data-freq', p.freq);
+      line.appendChild(el('span', 'pair', pairText(p)));
+      if (p.comment) line.appendChild(el('span', 'pcomment', p.comment));
+      lines.appendChild(line);
+    });
+    card.appendChild(lines);
 
     var det = el('div', 'detail');
     var fields = [
-      ['port', r.port], ['software', r.software], ['reported', r.reported],
-      ['band', r.band], ['mode', r.mode], ['modulation', r.modulation],
-      ['bitrate', r.bitrate], ['usage', r.usage],
-      ['coords', (typeof r.lat === 'number' ? r.lat + ', ' + r.lon : tr('unknown'))]
+      ['software', s.software], ['reported', s.reported],
+      ['coords', (typeof s.lat === 'number' ? s.lat + ', ' + s.lon : tr('unknown'))]
     ];
     fields.forEach(function (f) {
       if (!f[1]) return;
       var wrap = el('span', '', tr('detail.' + f[0]) + ': ');
       wrap.appendChild(el('b', '', f[1]));
       det.appendChild(wrap);
+    });
+    var multi = ports.length > 1;
+    ports.forEach(function (p, i) {
+      var pre = multi ? 'P' + (i + 1) + ' ' : '';
+      [['port', p.port], ['band', p.band], ['mode', p.mode], ['modulation', p.modulation],
+        ['bitrate', p.bitrate], ['usage', p.usage]].forEach(function (f) {
+        if (!f[1]) return;
+        var wrap = el('span', '', pre + tr('detail.' + f[0]) + ': ');
+        wrap.appendChild(el('b', '', f[1]));
+        det.appendChild(wrap);
+      });
     });
     card.appendChild(det);
     card.addEventListener('click', function () { card.classList.toggle('open'); });
@@ -207,13 +327,15 @@
   function render() {
     var list = $('list');
     if (!list) return;
-    var rows = visibleRows();
+    var vis = visibleStations();
     var frag = document.createDocumentFragment();
-    rows.slice(0, state.limit).forEach(function (r) { frag.appendChild(cardFor(r)); });
+    vis.slice(0, state.limit).forEach(function (x) {
+      frag.appendChild(stationCard(x.station, x.ports));
+    });
     list.replaceChildren(frag);
-    $('empty').hidden = rows.length > 0;
+    $('empty').hidden = vis.length > 0;
     var more = $('btn-more');
-    more.hidden = rows.length <= state.limit;
+    more.hidden = vis.length <= state.limit;
     more.textContent = fmt(tr('more') + ' (+' + PAGE + ')', {});
     var pos = state.pos;
     setStatus(statusBase() + ' · ' + (pos ? pos.source + ' ' + pos.lat.toFixed(3) + ', ' + pos.lon.toFixed(3)
@@ -283,26 +405,33 @@
       state.src = 'live';
       state.limit = PAGE;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: rows })); } catch (e) {}
-      setStatus(fmt(tr('refreshOk'), { n: rows.length }));
+      setStatus(fmt(tr('refreshOk'), { n: stationsFor(rows).length }));
       render();
     } catch (e) {
       setStatus(fmt(tr('refreshFail'), { s: e.message }));
     }
   };
 
+  function bindChipGroup(groupId, attr, key) {
+    var group = $(groupId);
+    if (!group) return;
+    group.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[' + attr + ']');
+      if (!b) return;
+      state[key] = b.getAttribute(attr);
+      state.limit = PAGE;
+      Array.prototype.forEach.call(group.children, function (c) { c.classList.remove('active'); });
+      b.classList.add('active');
+      render();
+    });
+  }
+
   function bind() {
     $('search').addEventListener('input', function (e) {
       state.query = e.target.value.trim(); state.limit = PAGE; render();
     });
-    $('filters').addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-filter]');
-      if (!b) return;
-      state.filter = b.getAttribute('data-filter');
-      state.limit = PAGE;
-      Array.prototype.forEach.call($('filters').children, function (c) { c.classList.remove('active'); });
-      b.classList.add('active');
-      render();
-    });
+    bindChipGroup('filters', 'data-filter', 'filter');
+    bindChipGroup('services', 'data-service', 'service');
     $('btn-more').addEventListener('click', function () { state.limit += PAGE; render(); });
     $('btn-refresh').addEventListener('click', refreshData);
     $('btn-locate').addEventListener('click', refreshLocation);

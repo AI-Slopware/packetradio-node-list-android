@@ -247,3 +247,130 @@ test("rowsFromApi: echte API-Frequenz in Hz wird nach MHz umgerechnet", () => {
   assert.strictEqual(row.lat, 50);
   assert.strictEqual(typeof row.lat, "number");
 });
+
+// --- serviceForFreq ---
+test("serviceForFreq: cb / ham / other", () => {
+  assert.strictEqual(N.serviceForFreq(27.235), "cb");        // CB 27 MHz
+  assert.strictEqual(N.serviceForFreq("27.235"), "cb");
+  assert.strictEqual(N.serviceForFreq(26.5), "cb");
+  assert.strictEqual(N.serviceForFreq(27.99), "cb");
+  assert.strictEqual(N.serviceForFreq(145.05), "ham");        // 2 m
+  assert.strictEqual(N.serviceForFreq("7.065"), "ham");       // 40 m
+  assert.strictEqual(N.serviceForFreq(50.65), "ham");          // 6 m
+  assert.strictEqual(N.serviceForFreq(446.475), "other");     // PMR446
+  assert.strictEqual(N.serviceForFreq(26.965), "cb");        // 26.965 liegt in 26.5-27.99
+  // Eingaben: Zahl oder String, ungueltig -> other
+  assert.strictEqual(N.serviceForFreq(""), "other");
+  assert.strictEqual(N.serviceForFreq(null), "other");
+  assert.strictEqual(N.serviceForFreq(undefined), "other");
+  assert.strictEqual(N.serviceForFreq("abc"), "other");
+  assert.strictEqual(N.serviceForFreq(NaN), "other");
+  assert.strictEqual(N.serviceForFreq(0), "other");
+  assert.strictEqual(N.serviceForFreq(-1), "other");
+  // weitere Ham-Baender
+  assert.strictEqual(N.serviceForFreq(14.095), "ham");
+  assert.strictEqual(N.serviceForFreq(431.1), "ham");
+  assert.strictEqual(N.serviceForFreq(1240), "ham");
+  // knapp außerhalb -> other
+  assert.strictEqual(N.serviceForFreq(26.4), "other");
+  assert.strictEqual(N.serviceForFreq(28.0 - 0.5), "cb");     // 27.5 ist CB
+  assert.strictEqual(N.serviceForFreq(143.9), "other");
+});
+
+// --- groupStations ---
+function stationRows() {
+  return [
+    // AE7GE-1: mehrere Ports, mix aus freq-Zahl und freq-String, freq-lose Zeilen
+    { callsign: "AE7GE-1", qth: "CN85la", freq: "145.09", baud: "1200",
+      comment: "AFSK 1200 bps", lat: 45.02, lon: -123.04, port: "10",
+      type: "node", software: "BPQ32 6.0", reported: "2026-12-17T09:43:50",
+      band: "2m", mode: "AX.25", modulation: "AFSK", bitrate: "1200", usage: "Access" },
+    { callsign: "AE7GE-1", qth: "CN85la", freq: "", baud: "", comment: "AXIP Link",
+      lat: 45.02, lon: -123.04, port: "1", type: "node", software: "BPQ32 6.0",
+      reported: "2026-12-17T09:43:50", band: "", mode: "", modulation: "",
+      bitrate: "", usage: "Backbone" },
+    { callsign: "AE7GE-1", qth: "CN85la", freq: "431.1", baud: "1200",
+      comment: "70cm AFSK", lat: 45.02, lon: -123.04, port: "20",
+      type: "node", software: "BPQ32 6.0", reported: "2026-12-17T09:43:50",
+      band: "70cm", mode: "AX.25", modulation: "AFSK", bitrate: "1200", usage: "Access" },
+    // BBS-Station mit digi-Zeile: Typ-Prioritaet bbs > digi > node
+    { callsign: "KB7XYZ", qth: "EM11", freq: "144.95", baud: "1200",
+      comment: "BBS mailbox", lat: 33.0, lon: -111.0, port: "1",
+      type: "bbs", software: "bpq", reported: "r1", band: "2m", mode: "",
+      modulation: "", bitrate: "", usage: "" },
+    { callsign: "KB7XYZ", qth: "EM11", freq: "433.5", baud: "", comment: "digi peat",
+      lat: 33.0, lon: -111.0, port: "2", type: "digi", software: "bpq",
+      reported: "r1", band: "", mode: "", modulation: "", bitrate: "", usage: "" },
+    // Station ohne jeden freq-Wert -> faellt komplett weg
+    { callsign: "NOFREQ-1", qth: "", freq: "", baud: "", comment: "Telnet",
+      lat: null, lon: null, port: "1", type: "node", software: "",
+      reported: "", band: "", mode: "", modulation: "", bitrate: "", usage: "" }
+  ];
+}
+
+test("groupStations: gleiche Callsigns zusammengefasst, freq-lose Zeilen fallen weg", () => {
+  const stations = N.groupStations(stationRows());
+  assert.strictEqual(stations.length, 2, "NOFREQ-1 muss entfallen");
+  const ae = stations.find(s => s.callsign === "AE7GE-1");
+  assert.ok(ae);
+  assert.strictEqual(ae.ports.length, 2);          // nur freq>0 Ports
+  assert.strictEqual(ae.ports.map(p => p.freq).join(","), "145.09,431.1");
+  assert.strictEqual(ae.type, "node");
+  assert.strictEqual(ae.qth, "CN85la");
+  assert.strictEqual(ae.lat, 45.02);
+  assert.strictEqual(ae.lon, -123.04);
+  assert.strictEqual(ae.software, "BPQ32 6.0");
+  assert.strictEqual(ae.reported, "2026-12-17T09:43:50");
+  // port-Details bleiben pro Port erhalten (freq/baud paarweise)
+  assert.strictEqual(ae.ports[0].baud, 1200);
+  assert.strictEqual(ae.ports[0].service, "ham");
+  assert.strictEqual(ae.ports[1].service, "ham");
+  assert.strictEqual(ae.ports[1].band, "70cm");
+  assert.strictEqual(stations.find(s => s.callsign === "NOFREQ-1"), undefined);
+});
+
+test("groupStations: Typ-Prioritaet bbs > digi > node", () => {
+  const stations = N.groupStations(stationRows());
+  const kb = stations.find(s => s.callsign === "KB7XYZ");
+  assert.ok(kb);
+  assert.strictEqual(kb.type, "bbs"); // BBS-Zeile gewinnt gegen digi-Zeile
+  assert.strictEqual(kb.ports.length, 2);
+  // reine digi-Station
+  const digiOnly = N.groupStations([
+    { callsign: "D-1", qth: "", freq: "145.05", baud: "1200", comment: "digi",
+      lat: null, lon: null, port: "1", type: "digi", software: "", reported: "",
+      band: "", mode: "", modulation: "", bitrate: "", usage: "" }
+  ]);
+  assert.strictEqual(digiOnly[0].type, "digi");
+});
+
+test("groupStations: Reihenfolge der ersten Begegnung bleibt stabil", () => {
+  const rows = stationRows();
+  // mischen: Z-Station zuerst
+  rows.unshift(rows[3]); rows.splice(4, 1); // KB7XYZ an den Anfang
+  const stations = N.groupStations(rows);
+  assert.strictEqual(stations.map(s => s.callsign).slice(0, 2).join(","),
+    "KB7XYZ,AE7GE-1");
+  // leer/null Eingaben
+  assert.strictEqual(N.groupStations([]).length, 0);
+  assert.strictEqual(N.groupStations(null).length, 0);
+});
+
+test("groupStations + serviceForFreq: 27.235 -> cb, freq/baud bleiben Paare", () => {
+  const rows = [
+    { callsign: "CB-1", qth: "IN90", freq: "27.235", baud: "9600", comment: "CH24",
+      lat: 45.1, lon: 11.3, port: "1", type: "node", software: "", reported: "",
+      band: "11m", mode: "AX.25", modulation: "FM", bitrate: "", usage: "Mixed" }
+  ];
+  const st = N.groupStations(rows)[0];
+  assert.strictEqual(st.ports[0].freq, 27.235);
+  assert.strictEqual(st.ports[0].baud, 9600);
+  assert.strictEqual(st.ports[0].service, "cb");
+  // echte CSV-Datee als Integrationstest
+  const csv = require("fs").readFileSync(
+    require("path").join(__dirname, "..", "data", "nodes.csv"), "utf8");
+  const all = N.groupStations(N.parseCsv(csv));
+  assert.ok(all.length > 0, "CSV muss Stationen liefern");
+  const withFreq = all.filter(s => s.ports.every(p => p.freq > 0));
+  assert.strictEqual(withFreq.length, all.length);
+});

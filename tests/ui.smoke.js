@@ -1,4 +1,5 @@
-/* jsdom-Smoke-Test für die echte UI. NODE_PATH auf ein lokales jsdom setzen. */
+/* jsdom-Smoke-Test für die echte UI (gruppierte Stationen, Dienstfilter).
+ * NODE_PATH auf ein lokales jsdom setzen. */
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,8 +17,14 @@ const appJs = fs.readFileSync(path.join(root, 'www/app.js'), 'utf8');
 
 const SAMPLE_CSV = [
   'callsign;qth;freq;baud;comment;lat;lon;port;type;software;reported;band;mode;modulation;bitrate;usage',
+  // Station DB0ABC mit zwei Ports (144.8/1200 ham, 430.2/9600 ham)
   'DB0ABC;JO30au;144.8;1200;Packet Node 2m;50.9;10.3;1;node;LINBPQ;heute;2m;AX.25;FSK;1200;Access',
-  'DB0XYZ;JO31;430.2;9600;Digipeater Test;51.5;10.0;2;digi;LINBPQ;gestern;70cm;AX.25;GFSK;9600;Access',
+  'DB0ABC;JO30au;430.2;9600;Digi 70cm;50.9;10.3;2;digi;LINBPQ;heute;70cm;AX.25;GFSK;9600;Access',
+  // Ohne Frequenz: darf nie angezeigt werden
+  'DB0NOP;JO31;;1200;no frequency given;51.5;10.0;3;node;LINBPQ;heute;;AX.25;FSK;;',
+  // CB-Station (27 MHz), keine Baudangabe
+  'CB1;JO40;27.255;;CB channel 19;52.0;11.0;1;node;;heute;CB;AM;;;;',
+  // BBS
   'DB0BBS;JO20;145.05;1200;BBS Mailbox;50.0;9.0;3;bbs;Xrouter;vor 1h;2m;AX.25;AFSK;1200;Access'
 ].join('\n');
 
@@ -58,11 +65,47 @@ function setup() {
   return { w, dom, get refreshed() { return refreshed; } };
 }
 
-test('rendert drei Karten, sortiert nach Entfernung', () => {
+test('gruppiert Stationen: DB0ABC mit zwei Ports in einer Karte', () => {
   const { w } = setup();
+  // nur freq-haltige Stationen: DB0ABC, DB0BBS, CB1 (DB0NOP fehlt)
+  assert.deepEqual(names(w), ['DB0ABC', 'CB1', 'DB0BBS']);
+  const cards = w.document.querySelectorAll('.card');
+  assert.equal(cards.length, 3);
+  // DB0ABC-Karte enthält beide Ports als Paarzeilen
+  const abc = Array.from(cards).find(c => c.getAttribute('data-callsign') === 'DB0ABC');
+  assert.ok(abc);
+  assert.equal(abc.querySelectorAll('.portline').length, 2);
+  assert.match(w.document.querySelector('#status').textContent, /3 Stationen · 4 Ports/);
+});
+
+test('eintrag ohne frequenz wird nie angezeigt', () => {
+  const { w } = setup();
+  assert.equal(names(w).includes('DB0NOP'), false);
+  const s = w.document.querySelector('#search');
+  s.value = 'no frequency';
+  s.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(w.document.querySelectorAll('.card').length, 0);
+  assert.equal(w.document.querySelector('#empty').hidden, false);
+});
+
+test('frequenz und baud stehen im selben Element (Paar)', () => {
+  const { w } = setup();
+  const pairs = Array.from(w.document.querySelectorAll('.portline .pair')).map(n => n.textContent);
+  assert.ok(pairs.includes('144.8 MHz · 1200 Bd'), JSON.stringify(pairs));
+  assert.ok(pairs.includes('430.2 MHz · 9600 Bd'));
+  assert.ok(pairs.includes('145.05 MHz · 1200 Bd'));
+  // CB ohne Baud: Frequenz mit Platzhalter im selben Paar
+  assert.ok(pairs.includes('27.255 MHz · —'), JSON.stringify(pairs));
+});
+
+test('CB-Filter zeigt nur CB-Station, Ham-Filter nur Ham-Stationen', () => {
+  const { w } = setup();
+  click(w, '[data-service="cb"]');
+  assert.deepEqual(names(w), ['CB1']);
+  click(w, '[data-service="ham"]');
+  assert.deepEqual(names(w), ['DB0ABC', 'DB0BBS']);
+  click(w, '[data-service="all"]');
   assert.equal(w.document.querySelectorAll('.card').length, 3);
-  assert.deepEqual(names(w), ['DB0ABC', 'DB0XYZ', 'DB0BBS']);
-  assert.match(w.document.querySelector('#status').textContent, /3 Einträge/);
 });
 
 test('Suche und Typfilter greifen', () => {
@@ -74,7 +117,8 @@ test('Suche und Typfilter greifen', () => {
   s.value = '';
   s.dispatchEvent(new w.Event('input', { bubbles: true }));
   click(w, '[data-filter="digi"]');
-  assert.deepEqual(names(w), ['DB0XYZ']);
+  // DB0ABC hat einen digi-Port => Stations-Typ digi
+  assert.deepEqual(names(w), ['DB0ABC']);
   click(w, '[data-filter="all"]');
   assert.equal(w.document.querySelectorAll('.card').length, 3);
 });

@@ -251,7 +251,7 @@
     [28.0, 29.7],        // 10 m
     [50.0, 54.0],        // 6 m
     [144.0, 148.0],      // 2 m
-    [430.0, 450.0],      // 70 cm
+    [430.0, 440.0],      // 70 cm (446.475 = PMR446 -> other)
     [1240.0, 1300.0],    // 23 cm
     [2300.0, 2450.0],    // 13 cm
     [3300.0, 3500.0],    // 9 cm
@@ -373,6 +373,8 @@
     classify: classify,
     rowsFromApi: rowsFromApi,
     sortByDistance: sortByDistance,
-    formatFreq: formatFreq
+    formatFreq: formatFreq,
+    serviceForFreq: serviceForFreq,
+    groupStations: groupStations
   };
 })(typeof window !== "undefined" ? window : this);

@@ -41,6 +41,7 @@ function setup() {
   w.NODES_CSV = SAMPLE_CSV;
   w.eval(nodesJs);
   let refreshed = false;
+  let requestCount = 0;
   w.AndroidBridge = {
     getLastLocation() { return JSON.stringify({ lat: 50.9, lon: 10.3, accuracy: 5, source: 'gps' }); },
     refreshLocation() {
@@ -49,6 +50,7 @@ function setup() {
     },
     getAppVersion() { return 'test-1'; },
     request(id, method, url, headers, body) {
+      requestCount++;
       assert.equal(method, 'GET');
       assert.match(url, /nodedata/);
       w.bridgeCallback(id, true, 200, JSON.stringify({ nodes: {
@@ -62,7 +64,7 @@ function setup() {
   if (w.document.readyState === 'loading') {
     w.document.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   }
-  return { w, dom, get refreshed() { return refreshed; } };
+  return { w, dom, get refreshed() { return refreshed; }, get requestCount() { return requestCount; } };
 }
 
 test('gruppiert Stationen: DB0ABC mit zwei Ports in einer Karte', () => {
@@ -158,4 +160,27 @@ test('Fehlercallback lässt bestehende Daten stehen', () => {
   w.bridgeCallback('nodes-1', false, 500, 'oops');
   assert.equal(w.document.querySelectorAll('.card').length, 3);
   assert.match(w.document.querySelector('#status').textContent, /fehlgeschlagen/);
+});
+
+test('24h-Sperre: frischer lastUpdate blockiert Request und zeigt Restzeit', () => {
+  const ctx = setup();
+  // Frischer Last-Update-Wert (vor 1 Stunde) vor dem Klick setzen
+  ctx.w.localStorage.setItem('packetnodes.lastUpdate', String(Date.now() - 3600 * 1000));
+  click(ctx.w, '#btn-refresh');
+  assert.equal(ctx.requestCount, 0); // kein Bridge-Request
+  const status = ctx.w.document.querySelector('#status').textContent;
+  assert.match(status, /frühestens in 23h 0min/);
+});
+
+test('24h-Sperre: lastUpdate älter als 24h erlaubt Request und setzt Key neu', () => {
+  const ctx = setup();
+  // Alter Last-Update-Wert (30 Stunden her)
+  ctx.w.localStorage.setItem('packetnodes.lastUpdate', String(Date.now() - 30 * 3600 * 1000));
+  const before = ctx.requestCount;
+  click(ctx.w, '#btn-refresh');
+  assert.equal(ctx.requestCount, before + 1); // Request ausgeführt
+  // lastUpdate wurde gesetzt (epoch ms, nahe an jetzt)
+  const lastUpdate = Number(ctx.w.localStorage.getItem('packetnodes.lastUpdate'));
+  assert.ok(lastUpdate >= Date.now() - 5000);
+  assert.match(ctx.w.document.querySelector('#status').textContent, /API \(live\)/);
 });

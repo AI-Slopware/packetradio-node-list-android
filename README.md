@@ -10,15 +10,23 @@ kann nach **Amateurfunk** und **CB-Funk** (anhand der Frequenz) gefiltert werden
 
 Die Seite <https://nodes.ukpacketradio.network/ports.html> ist eine JavaScript-Seite;
 die eigentlichen Daten kommen von <https://nodes.ukpacketradio.network/api/nodedata>.
-`make data` lädt diese Daten (die Quelle der HTML-Tabelle) und erzeugt daraus:
+Dieser Endpunkt ist in der Swagger-Dokumentation unter
+<https://nodes.ukpacketradio.network/swagger/index.html> beschrieben. `make data` lädt
+diese Daten und erzeugt daraus:
 
 - `data/nodes.csv` – Semikolon-getrennte Tabelle
   (`callsign;qth;freq;baud;comment;lat;lon;port;type;software;reported;band;mode;modulation;bitrate;usage`)
 - `www/nodes-data.js` – dieselbe CSV als eingebetteter JS-String für die App
 
+`make data` lädt die Daten höchstens alle **24 Stunden**; das letzte Datum steht in
+`data/.last-update`. Ein weiterer Aufruf innerhalb der Sperre lädt nichts und lässt
+die vorhandene CSV unverändert. Mit `make data FORCE=1` kann die Sperre bewusst
+umgangen werden.
+
 Die CSV wird ins APK übernommen; die App funktioniert damit ohne Netzwerk. Der Button
-**Aktualisieren** holt live Daten von der API (dafür ist `INTERNET` nötig) und legt sie
-für 12 Stunden im lokalen Speicher ab.
+**Aktualisieren** holt live Daten von der API, ebenfalls frühestens alle 24 Stunden;
+vorher zeigt er die verbleibende Zeit. Die Live-Daten werden 24 Stunden im lokalen
+Speicher gehalten.
 
 ## Standort
 

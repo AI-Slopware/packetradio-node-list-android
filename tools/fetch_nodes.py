@@ -22,6 +22,8 @@ API_URL = "https://nodes.ukpacketradio.network/api/nodedata"
 ROOT = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT / "data" / "nodes.csv"
 JS_PATH = ROOT / "www" / "nodes-data.js"
+STAMP_PATH = ROOT / "data" / ".last-update"
+REFRESH_SECONDS = 86400
 HEADER = [
     "callsign", "qth", "freq", "baud", "comment", "lat", "lon",
     "port", "type", "software", "reported", "band", "mode",
@@ -256,7 +258,43 @@ def build_rows(nodes):
     return rows
 
 
+def read_last_update():
+    """Timestamp (Unix-Sekunden) aus data/.last-update, oder None."""
+    try:
+        return int(float(STAMP_PATH.read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        return None
+
+
+def human_age(seconds):
+    """Sekunden als 'Xd Yh Zmin'-Text."""
+    seconds = max(0, int(seconds))
+    d, rem = divmod(seconds, 86400)
+    h, sec = divmod(rem, 3600)
+    m = sec // 60
+    parts = []
+    if d:
+        parts.append("%dd" % d)
+    if d or h:
+        parts.append("%dh" % h)
+    parts.append("%dmin" % m)
+    return " ".join(parts)
+
+
 def main():
+    force = "--force" in sys.argv[1:]
+
+    # 24h-Aktualisierungssperre (CONTRACT.md): vor dem Netzwerkzugriff prüfen.
+    last = read_last_update()
+    if not force and last is not None:
+        age = time.time() - last
+        if age < REFRESH_SECONDS:
+            remaining = REFRESH_SECONDS - age
+            print("SKIP: letzte Aktualisierung vor %s - "
+                  "erneut mit --force (in %s wieder faellig)"
+                  % (human_age(age), human_age(remaining)))
+            return
+
     data = fetch_json(API_URL)
     rows = build_rows(data["nodes"])
     if not rows:
@@ -277,6 +315,10 @@ def main():
 
     print("OK: %d Datenzeilen (+1 Header) -> %s" % (len(rows), CSV_PATH))
     print("OK: %s (%d Bytes)" % (JS_PATH, JS_PATH.stat().st_size))
+
+    # Timestamp erst nach erfolgreichem Schreiben setzen (bei Fehlern unverändert).
+    STAMP_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STAMP_PATH.write_text("%d\n" % int(time.time()), encoding="utf-8")
 
 
 if __name__ == "__main__":

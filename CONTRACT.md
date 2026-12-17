@@ -73,6 +73,20 @@ Alle/Nodes/Digipeater/BBS, Suche, Aktualisieren-Button, QTH-Eingabe, Detailaufkl
   auf Stationen. Ein Eintrag ohne Frequenz wird nie angezeigt.
 - Frequenz und Baud gehören paarweise zusammen und werden gemeinsam pro Port dargestellt.
 
+## 24h-Aktualisierungssperre
+
+- `tools/fetch_nodes.py`: vor dem Laden prüft es `data/.last-update` (Unix-Sekunden).
+  Ist die Datei jünger als 86400 s, wird **nichts** heruntergeladen und die vorhandene
+  CSV/JS bleibt unangetastet; Ausgabe `SKIP: ...`. Mit `--force` (Makefile:
+  `make data FORCE=1`) wird trotzdem geladen. Nach erfolgreichem Laden wird die
+  Timestamp-Datei geschrieben; bei Fehlern bleibt sie unverändert.
+- App: `localStorage['packetnodes.lastUpdate']` (epoch ms) wird bei jeder erfolgreichen
+  Live-Aktualisierung gesetzt. Der Button **Aktualisieren** ruft die API frühestens
+  24 h danach erneut auf; vorher erscheint eine Meldung mit der Restzeit. Der Live-Cache
+  (`packetnodes.live`) ist ebenfalls 24 h gültig. Dann erst wird wieder die eingebettete
+  CSV als Basis verwendet.
+- i18n: neuer Schlüssel `refreshWait` mit Platzhalter `{wait}` (z. B. "23h 30min").
+
 ## Build
 
 Gradle-frei: `aapt2 compile` → `aapt2 link` (mit `-A www`) → `javac` → `d8` → `zip classes.dex` →

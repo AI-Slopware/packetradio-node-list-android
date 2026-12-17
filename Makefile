@@ -43,10 +43,8 @@ all: build
 
 ## Nodes-Daten generieren (Skript kommt vom Daten-Agenten)
 data:
-	@if [ -x tools/fetch_nodes.py ]; then \
-		python3 tools/fetch_nodes.py; \
-	elif [ -f tools/fetch_nodes.py ]; then \
-		python3 tools/fetch_nodes.py; \
+	@if [ -f tools/fetch_nodes.py ]; then \
+		python3 tools/fetch_nodes.py$(if $(FORCE), --force); \
 	else \
 		echo "tools/fetch_nodes.py fehlt noch — Daten-Generator übersprungen"; \
 	fi

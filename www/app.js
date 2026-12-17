@@ -19,6 +19,7 @@
       refreshOk: 'Live-Daten geladen · {n} Stationen',
       refreshing: 'Lade Live-Daten …',
       refreshFail: 'Aktualisierung fehlgeschlagen ({s}). Zeige gespeicherte Daten.',
+      refreshWait: 'Aktualisierung frühestens in {wait} möglich',
       locating: 'Standort wird ermittelt …',
       locateFail: 'Standort nicht verfügbar: {e}',
       qthBad: 'QTH nicht erkannt. Bitte Locator (z. B. JO30au) oder „lat, lon" eingeben.',
@@ -45,6 +46,7 @@
       refreshOk: 'Live data loaded · {n} stations',
       refreshing: 'Loading live data …',
       refreshFail: 'Refresh failed ({s}). Showing saved data.',
+      refreshWait: 'Refresh available in {wait}',
       locating: 'Getting location …',
       locateFail: 'Location unavailable: {e}',
       qthBad: 'QTH not recognised. Enter a locator (e.g. JO30au) or "lat, lon".',
@@ -78,7 +80,8 @@
   var API = 'https://nodes.ukpacketradio.network/api/nodedata';
   var CACHE_KEY = 'packetnodes.live';
   var QTH_KEY = 'packetnodes.qth';
-  var MAX_CACHE_MS = 12 * 60 * 60 * 1000;
+  var LAST_UPDATE_KEY = 'packetnodes.lastUpdate';
+  var MAX_CACHE_MS = 24 * 60 * 60 * 1000;
   var PAGE = 150;
 
   var state = {
@@ -385,10 +388,21 @@
   };
 
   function refreshData() {
+    /* 24h-Aktualisierungssperre: frühestens einmal täglich an die Bridge. */
+    var last = Number(localStorage.getItem(LAST_UPDATE_KEY));
+    var wait = MAX_CACHE_MS - (Date.now() - (last || 0));
+    if (last && wait > 0) { setStatus(fmt(tr('refreshWait'), { wait: formatWait(wait) })); return; }
     if (!bridge) { setStatus(tr('refreshFail').replace(/\{s\}/, 'bridge')); return; }
     setStatus(tr('refreshing'));
     var id = 'nodes-' + (++reqCounter);
     bridgeCall('request', [id, 'GET', API, '{}', '']);
+  }
+
+  function formatWait(ms) {
+    var totalMin = Math.max(0, Math.ceil(ms / 60000));
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    return h + 'h ' + m + 'min';
   }
 
   window.bridgeCallback = function (id, ok, status, responseText) {
@@ -405,6 +419,7 @@
       state.src = 'live';
       state.limit = PAGE;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: rows })); } catch (e) {}
+      try { localStorage.setItem(LAST_UPDATE_KEY, String(Date.now())); } catch (e) {}
       setStatus(fmt(tr('refreshOk'), { n: stationsFor(rows).length }));
       render();
     } catch (e) {

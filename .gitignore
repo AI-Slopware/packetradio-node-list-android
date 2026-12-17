@@ -14,6 +14,7 @@ keystore/
 
 # Generierte Daten (make data erzeugt sie neu)
 data/nodes.csv
+data/.last-update
 www/nodes-data.js
 
 # Node-/Python-Nebenprodukte

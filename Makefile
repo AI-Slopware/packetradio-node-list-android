@@ -7,12 +7,15 @@ BUILD  := $(CURDIR)/build
 APK    := $(BUILD)/packet-nodes.apk
 RELEASE_APK := $(BUILD)/packet-nodes-release.apk
 PKG    := biz.aventer.packetnodes
+VERSION_CODE ?= 1
+VERSION_NAME ?= 1.0.0
+UNSIGNED_APK := $(BUILD)/packet-nodes-unsigned.apk
 
 CMDLINE_ZIP := commandlinetools-linux-11076708_latest.zip
 CMDLINE_URL := https://dl.google.com/android/repository/$(CMDLINE_ZIP)
 SDKMANAGER  := $(BIN)/cmdline-tools/latest/bin/sdkmanager
-ANDROID_JAR := $(BIN)/platforms/android-35/android.jar
-BT          := $(BIN)/build-tools/35.0.0
+ANDROID_JAR := $(BIN)/platforms/android-36/android.jar
+BT          := $(BIN)/build-tools/36.0.0
 
 # Java: lokal nachladen, wenn javac fehlt (sonst System-JDK nutzen)
 LOCAL_JDK := $(BIN)/jdk
@@ -38,7 +41,7 @@ else
 ADB_FLAGS :=
 endif
 
-.PHONY: all data csv license sdk build apk verify-release install run clean test verify
+.PHONY: all data csv license sdk build apk bundle unsigned verify-release install run clean test verify
 
 all: build
 
@@ -71,7 +74,7 @@ $(LOCAL_JDK)/bin/javac:
 $(ANDROID_JAR) $(BT)/aapt2 $(BIN)/platform-tools/adb: $(SDKMANAGER)
 	@mkdir -p $(BIN)
 	yes | JAVA_HOME=$(JDK_HOME) $(SDKMANAGER) --sdk_root=$(BIN) \
-		"platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null
+		"platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
 	@touch $(BIN)/.sdk-ready
 
 $(SDKMANAGER):
@@ -100,6 +103,7 @@ $(APK): $(BUILD)/classes.dex $(ANDROID_JAR) keystore/debug.keystore csv $(wildca
 	$(BT)/aapt2 compile --dir app/res -o $(BUILD)/res.zip
 	$(BT)/aapt2 link -o $(BUILD)/base.apk \
 		-I $(ANDROID_JAR) --manifest app/AndroidManifest.xml \
+		--version-code $(VERSION_CODE) --version-name $(VERSION_NAME) --replace-version \
 		-A www --auto-add-overlay $(BUILD)/res.zip
 	# classes.dex muss im APK-Root liegen
 	cd $(BUILD) && zip -q base.apk classes.dex
@@ -178,6 +182,14 @@ apk: $(APK) $(BUILD)/aligned.apk $(RELEASE_KS)
 		--out $(RELEASE_APK) $(BUILD)/aligned.apk
 	@$(BT)/apksigner verify --verbose $(RELEASE_APK) | grep -E 'Verifies|v2 scheme|v3 scheme'
 	@echo "Release APK: $(RELEASE_APK) ($$(stat -c%s $(RELEASE_APK)) bytes)"
+
+## Signiertes Google-Play-App-Bundle (AAB). VERSION_CODE/VERSION_NAME werden uebernommen.
+bundle: license csv sdk $(RELEASE_KS)
+	@VERSION_CODE=$(VERSION_CODE) VERSION_NAME=$(VERSION_NAME) bash tools/build_bundle.sh
+
+## Unsigned, reproduzierbares APK für F-Droid (Signierung erfolgt dort)
+unsigned: license csv sdk
+	@SDK_ROOT=$(BIN) bash fdroid/build.sh
 
 verify-release: $(RELEASE_APK)
 	@$(BT)/apksigner verify --verbose $(RELEASE_APK)

@@ -1,22 +1,24 @@
-# Lokale Android-Tools / SDK (vom Makefile nachgeladen)
+# Lokale Android-/Java-Tools (vom Makefile nachgeladen; gross und teils proprietär)
 .android-bin/
 
 # Build-Artefakte
 build/
 *.apk
+*.aab
 *.idsig
 *.dex
 *.class
 *.jar
 
-# Lokaler Debug-Keystore (wird bei Bedarf neu erzeugt)
+# Signaturmaterial und Passwoerter - NIE in ein oeffentliches Repo
 keystore/
+*.keystore
+*.jks
+*.p12
+*release.env
 
-# Generierte Daten (make data erzeugt sie neu)
-data/nodes.csv
+# Lokaler Zustand (kein Geheimnis, aber maschinenabhaengig)
 data/.last-update
-www/nodes-data.js
-www/license.js
 
 # Node-/Python-Nebenprodukte
 node_modules/
@@ -30,3 +32,9 @@ local.properties
 *.iml
 .DS_Store
 Thumbs.db
+
+# Bewusst NICHT ignoriert (oeffentliche, reproduzierbare Daten / Build-Voraussetzungen):
+#   data/nodes.csv      - generiert aus der oeffentlichen API
+#   www/nodes-data.js   - eingebettete CSV, wird ins APK gepackt
+#   www/license.js      - generiert aus der oeffentlichen LICENSE
+#   docs/**, fdroid/**  - Store- und F-Droid-Metadaten

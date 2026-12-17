@@ -1,0 +1,61 @@
+# F-Droid metadata (fdroiddata format) — biz.aventer.packetnodes
+# Platzhalter (AuthorEmail, Commit) vor dem PR ersetzen.
+# Die Felder CurrentVersion*/BuildVersion* werden von fdroiddata verwaltet;
+# sie stehen hier nur als Dokumentation des aktuellen Stands (1).
+
+AntiFeatures: []
+
+Categories:
+  - Navigation
+  - Science & Engineering
+
+License: EUPL-1.2
+
+AuthorName: Andreas Peters
+AuthorEmail: support@aventer.biz
+AuthorWebSite: https://www.aventer.biz
+
+WebSite: https://github.com/AI-Slopware/packetradio-node-list-android
+SourceCode: https://github.com/AI-Slopware/packetradio-node-list-android
+IssueTracker: https://github.com/AI-Slopware/packetradio-node-list-android/issues
+
+AutoName: Packet Radio Nodes
+
+Summary:
+  en-US: Offline list of packet radio nodes, digipeaters and BBS stations
+
+Description:
+  en-US: |
+    A small offline-capable Android app that lists packet radio nodes,
+    digipeaters and BBS channels by distance from the current location.
+    Identical callsigns are merged into one station; per port, frequency
+    and baud are shown as a pair with the corresponding comment. Entries
+    without a frequency are hidden. Additionally, filtering by amateur radio
+    and CB radio (based on frequency) is possible.
+
+    Data source: the UK PacketRadio node network
+    (https://nodes.ukpacketradio.network/api/nodedata). The node list is
+    bundled into the APK, so the app works without a network. The Refresh
+    button fetches live data, at earliest every 24 hours; live data is kept
+    in local storage for 24 hours and merged with the bundled CSV.
+
+    Location: on startup the last known Android location is used if
+    permitted; a fresh fix can be fetched on demand, or a Maidenhead locator
+    (e.g. JO30au) or lat/lon can be set manually. Without a location the
+    list is sorted alphabetically.
+
+    In landscape orientation a map (OpenStreetMap / Leaflet, included
+    locally) is shown next to the list; only map tiles require internet.
+
+    Language and theme follow the Android system settings. Supported:
+    German, English, French, Spanish, Italian and Dutch.
+
+    No root required. No tracking. License: EUPL-1.2.
+
+RequiresRoot: "No"
+
+CurrentVersionCode: 1
+BuildVersionCode: 1
+CurrentVersion: "1.0"
+CurrentVersionName: "1.0.0"
+Commit: PLACEHOLDER_SET_RELEASE_COMMIT

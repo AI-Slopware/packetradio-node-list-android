@@ -136,8 +136,8 @@ bridge (no device connected); the data shown is representative.
 
 ## Publishing
 
-Store preparation lives under `docs/store/` (Play Store listing, privacy policy,
-release checklist, generated icon/feature graphic/screenshots) and under
+Store preparation lives under `docs/store/` (Play Store listing, signing guide,
+privacy policy, release checklist, generated icon/feature graphic/screenshots) and under
 `docs/fdroid/` plus `fdroid/` (F-Droid metadata and build script). Use
 `make bundle` for the signed Play App Bundle and `make unsigned` for the unsigned
 APK that F-Droid signs itself. The app targets API 36 as required by Google Play.

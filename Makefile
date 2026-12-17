@@ -8,7 +8,7 @@ APK    := $(BUILD)/packet-nodes.apk
 RELEASE_APK := $(BUILD)/packet-nodes-release.apk
 PKG    := biz.aventer.packetnodes
 VERSION_CODE ?= 1
-VERSION_NAME ?= 1.0.0
+VERSION_NAME ?= 1.1.0
 UNSIGNED_APK := $(BUILD)/packet-nodes-unsigned.apk
 
 CMDLINE_ZIP := commandlinetools-linux-11076708_latest.zip

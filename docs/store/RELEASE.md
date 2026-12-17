@@ -10,9 +10,9 @@
    must pass.
 4. **AAB.** Build the signed App Bundle (`make bundle`, see `AAB.md`) and upload it
    in Play Console → Release → App bundles. New apps require an AAB, not an APK.
-5. **Signing.** Enrol in Play App Signing. The local `keystore/release.keystore`
-   acts as the **upload key**; back it up together with `keystore/release.env`.
-   If you lose it you cannot sign future uploads.
+5. **Signing.** Enrol in Play App Signing (see `SIGNING.md`). The local
+   `keystore/release.keystore` is the **upload key**; back it up together with
+   `keystore/release.env`. If you lose it you cannot sign future uploads.
 6. **Store listing.** Use `PLAY-STORE.md`, `icon-512.png`, `feature-graphic.png`
    and the screenshots from `screenshots/`.
 7. **Privacy policy.** Use the published page
